@@ -1,0 +1,521 @@
+import React, { useState } from 'react';
+import { useParams, Link } from 'react-router-dom';
+import { useApp } from '../context/AppContext';
+import { Badge } from '../components/common/Badge';
+import { Button } from '../components/common/Button';
+import { evaluateCodeSubmission } from '../utils/dsaLogic';
+
+export const ProblemDetailPage = () => {
+  const { problemId } = useParams();
+  const { problems, solvedProblemIds, markProblemSolved } = useApp();
+
+  const problem = problems.find(p => p.id === problemId) || problems[0];
+
+  const [language, setLanguage] = useState('python');
+  const [code, setCode] = useState(problem.starterCode.python);
+  const [hintIndex, setHintIndex] = useState(0);
+  const [aiResponses, setAiResponses] = useState([
+    {
+      type: 'chat',
+      title: 'Agentic TA Assistant Ready',
+      text: `Hello! I am monitoring your approach to "${problem.title}". You can write your solution on the left, or click "Get Hint", "Get Steps", or "Get Feedback" whenever you need algorithmic guidance.`,
+    },
+  ]);
+
+  const [runResult, setRunResult] = useState({ status: 'idle', message: '' });
+
+  // Update starter code when language changes
+  const handleLanguageChange = newLang => {
+    setLanguage(newLang);
+    setCode(problem.starterCode[newLang]);
+  };
+
+  const handleResetCode = () => {
+    setCode(problem.starterCode[language]);
+    setRunResult({ status: 'idle', message: '' });
+  };
+
+  // AI Assistant action handlers
+  const handleGetHint = () => {
+    if (problem.hints.length === 0) return;
+    const currentHint = problem.hints[hintIndex % problem.hints.length];
+    const hintNum = (hintIndex % problem.hints.length) + 1;
+    setHintIndex(prev => prev + 1);
+
+    setAiResponses(prev => [
+      ...prev,
+      {
+        type: 'hint',
+        title: `Progressive Hint #${hintNum}`,
+        text: currentHint,
+      },
+    ]);
+  };
+
+  const handleGetSteps = () => {
+    const stepsFormatted = problem.steps
+      .map((s, idx) => `${idx + 1}. ${s}`)
+      .join('\n');
+    setAiResponses(prev => [
+      ...prev,
+      {
+        type: 'steps',
+        title: 'Algorithmic Execution Steps',
+        text: stepsFormatted,
+      },
+    ]);
+  };
+
+  const handleGetFeedback = () => {
+    // Analyze written code
+    let analysis = '';
+    const trimmed = code.trim();
+    if (trimmed.length < 30) {
+      analysis =
+        'Your solution appears incomplete. Consider defining your loop boundaries and allocating any auxiliary data structures (like a hash map or stack).';
+    } else if (
+      trimmed.includes('for') &&
+      trimmed.includes('for') &&
+      !trimmed.includes('seen')
+    ) {
+      analysis =
+        'Notice: You have nested loops! While quadratic O(N²) time works for tiny inputs, it will exceed the 10⁴ constraints. Consider maintaining an auxiliary hash table or pointers to achieve linear O(N) runtime.';
+    } else if (
+      trimmed.includes('seen') ||
+      trimmed.includes('Map') ||
+      trimmed.includes('unordered_map')
+    ) {
+      analysis =
+        'Excellent algorithmic approach! By utilizing an auxiliary hash lookup, each element lookup is O(1) expected time, producing an optimal O(N) overall time complexity with O(N) auxiliary space.';
+    } else {
+      analysis = `Code structure looks clean. Verify handling for edge cases: empty or single-element inputs, negative values, and maximum integer boundaries.`;
+    }
+
+    setAiResponses(prev => [
+      ...prev,
+      {
+        type: 'feedback',
+        title: 'AI Code Analysis & Complexity Feedback',
+        text: analysis,
+      },
+    ]);
+  };
+
+  const handleRunCode = () => {
+    setRunResult({
+      status: 'running',
+      message: 'Compiling and executing test cases...',
+    });
+    setTimeout(() => {
+      const evaluation = evaluateCodeSubmission(code, problem);
+      if (evaluation.passed) {
+        setRunResult({
+          status: 'success',
+          message: evaluation.message,
+          runtimeMs: evaluation.executionTimeMs,
+        });
+      } else {
+        setRunResult({
+          status: 'error',
+          message: evaluation.message,
+          runtimeMs: evaluation.executionTimeMs,
+        });
+      }
+    }, 400);
+  };
+
+  const handleSubmitCode = () => {
+    setRunResult({
+      status: 'running',
+      message: 'Evaluating solution across comprehensive test suite...',
+    });
+    setTimeout(() => {
+      const evaluation = evaluateCodeSubmission(code, problem);
+      if (evaluation.passed) {
+        markProblemSolved(problem.id);
+        setRunResult({
+          status: 'success',
+          message: `Submission Accepted! All ${problem.testCases.length} standard and secret edge-case tests passed!`,
+          runtimeMs: evaluation.executionTimeMs,
+        });
+        setAiResponses(prev => [
+          ...prev,
+          {
+            type: 'feedback',
+            title: 'Congratulations! Solution Verified',
+            text: `You have successfully solved "${problem.title}". Your solution conforms to the expected time and space invariants.`,
+          },
+        ]);
+      } else {
+        setRunResult({
+          status: 'error',
+          message: evaluation.message,
+          runtimeMs: evaluation.executionTimeMs,
+        });
+      }
+    }, 500);
+  };
+
+  const isSolved = solvedProblemIds.includes(problem.id);
+  const badgeVariant =
+    problem.difficulty === 'Easy'
+      ? 'easy'
+      : problem.difficulty === 'Medium'
+        ? 'medium'
+        : 'hard';
+
+  return (
+    <div className="content-wrapper">
+      {/* Navigation Breadcrumb */}
+      <div
+        style={{
+          marginBottom: '16px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        }}
+      >
+        <Link
+          to="/problems"
+          style={{ color: '#2563EB', fontWeight: 500, fontSize: '0.875rem' }}
+        >
+          ← Back to Problem Set
+        </Link>
+        {isSolved && (
+          <span
+            style={{
+              color: '#059669',
+              fontWeight: 600,
+              fontSize: '0.85rem',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+            }}
+          >
+            <span
+              style={{
+                display: 'inline-block',
+                width: '8px',
+                height: '8px',
+                borderRadius: '50%',
+                backgroundColor: '#059669',
+              }}
+            ></span>
+            Solved Successfully
+          </span>
+        )}
+      </div>
+
+      {/* Two-Column Layout */}
+      <div className="problem-detail-grid">
+        {/* Left Column: Problem Description & Code Editor */}
+        <div className="problem-left-col">
+          {/* Problem Card with scrollable details */}
+          <section
+            className="problem-desc-card"
+            aria-labelledby="prob-title"
+            style={{ maxHeight: '380px', overflowY: 'auto' }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'flex-start',
+                marginBottom: '8px',
+              }}
+            >
+              <h1 id="prob-title" style={{ marginBottom: 0 }}>
+                {problem.title}
+              </h1>
+              <div className="problem-badges-bar" style={{ marginBottom: 0 }}>
+                <Badge variant={badgeVariant}>{problem.difficulty}</Badge>
+                <Badge variant="neutral">{problem.category}</Badge>
+              </div>
+            </div>
+
+            <div className="problem-text">{problem.description}</div>
+
+            {/* Examples */}
+            {problem.examples.map((ex, i) => (
+              <div key={i} className="example-box">
+                <div className="example-title">Example {i + 1}:</div>
+                <div>
+                  <strong>Input:</strong> <code>{ex.input}</code>
+                </div>
+                <div>
+                  <strong>Output:</strong> <code>{ex.output}</code>
+                </div>
+                {ex.explanation && (
+                  <div style={{ marginTop: '4px', color: '#64748B' }}>
+                    <strong>Explanation:</strong> {ex.explanation}
+                  </div>
+                )}
+              </div>
+            ))}
+
+            {/* Constraints */}
+            <div style={{ marginTop: '16px' }}>
+              <div
+                style={{
+                  fontWeight: 600,
+                  fontSize: '0.875rem',
+                  marginBottom: '6px',
+                  color: '#0F172A',
+                }}
+              >
+                Constraints:
+              </div>
+              <ul className="constraints-list">
+                {problem.constraints.map((c, i) => (
+                  <li key={i}>
+                    <code>{c}</code>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+
+          {/* Code Editor */}
+          <section className="editor-card" aria-label="Code Editor">
+            <div className="editor-toolbar">
+              <div
+                style={{ display: 'flex', alignItems: 'center', gap: '12px' }}
+              >
+                <label
+                  htmlFor="lang-select"
+                  style={{ fontSize: '0.8rem', color: '#94A3B8' }}
+                >
+                  Language:
+                </label>
+                <select
+                  id="lang-select"
+                  className="lang-select"
+                  value={language}
+                  onChange={e => handleLanguageChange(e.target.value)}
+                >
+                  <option value="python">Python 3</option>
+                  <option value="javascript">JavaScript (Node.js)</option>
+                  <option value="cpp">C++ 20</option>
+                </select>
+              </div>
+
+              <div>
+                <button
+                  onClick={handleResetCode}
+                  style={{
+                    color: '#94A3B8',
+                    fontSize: '0.8rem',
+                    cursor: 'pointer',
+                  }}
+                  title="Reset code to initial template"
+                >
+                  ↺ Reset Starter Code
+                </button>
+              </div>
+            </div>
+
+            <textarea
+              className="editor-textarea"
+              value={code}
+              onChange={e => setCode(e.target.value)}
+              spellCheck={false}
+              aria-label="Code solution input"
+            />
+
+            <div className="editor-actions-bar">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleRunCode}
+                disabled={runResult.status === 'running'}
+                style={{
+                  backgroundColor: '#1E293B',
+                  color: '#F8FAFC',
+                  borderColor: '#475569',
+                }}
+              >
+                Run Tests
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={handleSubmitCode}
+                disabled={runResult.status === 'running'}
+              >
+                {runResult.status === 'running'
+                  ? 'Submitting...'
+                  : 'Submit Code'}
+              </Button>
+            </div>
+          </section>
+
+          {/* Test Case / Execution Output Result */}
+          {runResult.status !== 'idle' && (
+            <div
+              className={`execution-result ${
+                runResult.status === 'success'
+                  ? 'success'
+                  : runResult.status === 'error'
+                    ? 'error'
+                    : ''
+              }`}
+              style={{
+                backgroundColor:
+                  runResult.status === 'running' ? '#F1F5F9' : undefined,
+                color: runResult.status === 'running' ? '#475569' : undefined,
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  fontWeight: 600,
+                }}
+              >
+                <span>
+                  {runResult.status === 'running'
+                    ? 'Executing Tests...'
+                    : runResult.status === 'success'
+                      ? 'Execution Passed'
+                      : 'Execution Feedback'}
+                </span>
+                {runResult.runtimeMs && (
+                  <span
+                    style={{
+                      fontSize: '0.8rem',
+                      fontVariantNumeric: 'tabular-nums',
+                    }}
+                  >
+                    Runtime: {runResult.runtimeMs} ms
+                  </span>
+                )}
+              </div>
+              <div style={{ whiteSpace: 'pre-line' }}>{runResult.message}</div>
+            </div>
+          )}
+        </div>
+
+        {/* Right Column: AI Assistant Panel */}
+        <aside
+          className="problem-right-col"
+          aria-label="AI Teaching Assistant Guidance"
+        >
+          <div className="ai-panel">
+            <div className="ai-panel-header">
+              <div className="ai-header-left">
+                <div className="ai-avatar" aria-hidden="true">
+                  AI
+                </div>
+                <div>
+                  <h3
+                    style={{
+                      fontSize: '0.95rem',
+                      fontWeight: 600,
+                      color: '#0F172A',
+                    }}
+                  >
+                    Agentic TA
+                  </h3>
+                  <div style={{ fontSize: '0.75rem', color: '#64748B' }}>
+                    Socratic Algorithmic Mentor
+                  </div>
+                </div>
+              </div>
+              <span className="badge badge-primary">Active</span>
+            </div>
+
+            {/* AI Assistant Action Buttons */}
+            <div className="ai-panel-buttons">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={handleGetHint}
+                title="Get progressive hints without spoiling the answer"
+              >
+                💡 Get Hint
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={handleGetSteps}
+                title="View high-level algorithmic breakdown steps"
+              >
+                📋 Get Steps
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={handleGetFeedback}
+                title="Analyze your current code in editor"
+              >
+                🔍 Get Feedback
+              </Button>
+            </div>
+
+            {/* AI Response Conversation Area */}
+            <div className="ai-response-area">
+              {aiResponses.map((res, idx) => (
+                <div key={idx} className="ai-bubble">
+                  <h4>{res.title}</h4>
+                  <p style={{ whiteSpace: 'pre-line' }}>{res.text}</p>
+                </div>
+              ))}
+            </div>
+
+            {/* Quick Socratic Prompt Bar */}
+            <div
+              style={{
+                padding: '12px 16px',
+                borderTop: '1px solid #E2E8F0',
+                backgroundColor: '#F8FAFC',
+              }}
+            >
+              <div
+                style={{
+                  fontSize: '0.75rem',
+                  fontWeight: 600,
+                  color: '#64748B',
+                  marginBottom: '6px',
+                }}
+              >
+                QUICK QUESTIONS FOR TA:
+              </div>
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                <button
+                  onClick={() => {
+                    setAiResponses(prev => [
+                      ...prev,
+                      {
+                        type: 'chat',
+                        title: 'Time & Space Complexity Inquiry',
+                        text: `For this problem:\n- **Target Time Complexity:** $O(N)$ linear time by visiting each element a constant number of times.\n- **Space Complexity:** $O(N)$ when using an auxiliary hash map, or $O(1)$ auxiliary space if the input is sorted and two pointers can be used in-place.`,
+                      },
+                    ]);
+                  }}
+                  className="chat-suggestion-chip"
+                >
+                  What is the target complexity?
+                </button>
+                <button
+                  onClick={() => {
+                    setAiResponses(prev => [
+                      ...prev,
+                      {
+                        type: 'chat',
+                        title: 'Critical Edge Cases',
+                        text: `Key edge cases to test:\n1. Array with minimum allowed length (e.g. 2 elements).\n2. Negative integers and zero.\n3. Repeated duplicate numbers adding up to the target.\n4. Extremes of 32-bit signed integer limits.`,
+                      },
+                    ]);
+                  }}
+                  className="chat-suggestion-chip"
+                >
+                  Common edge cases?
+                </button>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+};
