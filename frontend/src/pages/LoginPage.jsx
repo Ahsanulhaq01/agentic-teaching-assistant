@@ -96,7 +96,7 @@ export const LoginPage = () => {
         </form>
 
         <div className="auth-footer">
-          Don't have an account yet?{' '}
+          Don&apos;t have an account yet?{' '}
           <Link to="/register">Create an account</Link>
         </div>
       </div>
