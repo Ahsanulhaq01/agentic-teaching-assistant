@@ -49,20 +49,20 @@ jobs:
       - name: Pull Vercel Production Settings
         run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
 
-        - name: Inspect Vercel Build Configuration
-          run: |
-            echo "Vercel project configuration:"
-            cat .vercel/project.json
+      - name: Inspect Vercel Build Configuration
+        run: |
+          echo "Vercel project configuration:"
+          cat .vercel/project.json
 
-            echo "Vercel build configuration:"
-            if [ -f vercel.json ]; then
-              cat vercel.json
-            else
-              echo "No vercel.json found in frontend"
-            fi
+          echo "Vercel build configuration:"
+          if [ -f vercel.json ]; then
+            cat vercel.json
+          else
+            echo "No vercel.json found in frontend"
+          fi
 
-            echo "Package scripts:"
-            npm pkg get scripts
+          echo "Package scripts:"
+          npm pkg get scripts
 
       - name: Build for Vercel Production
         run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
