@@ -49,6 +49,24 @@ jobs:
       - name: Pull Vercel Production Settings
         run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
 
+      - name: Diagnose Shell and Vercel Setup
+        run: |
+          echo "Current directory:"
+          pwd
+
+          echo "Shell location:"
+          command -v sh
+
+          echo "Node and npm versions:"
+          node --version
+          npm --version
+
+          echo "Vercel configuration:"
+          ls -la .vercel
+
+          echo "Vercel CLI version:"
+          vercel --version
+
       - name: Build for Vercel Production
         run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
 
