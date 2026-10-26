@@ -1,61 +1,49 @@
-# Agentic TA – Agentic Teaching Assistant
+# Agentic Teaching Assistant for Computer Science
 
-**Final Year Project**  
-Department of Computer Science  
-Islamia College Peshawar
+Agentic Teaching Assistant for CS is a web application that helps computer science students learn programming and data structures & algorithms through guided, AI-assisted practice. Instead of only giving answers, the assistant explains concepts, offers hints, breaks problems into steps, and gives feedback on student code, so learners are guided toward the solution Socratically. Students browse topics and lessons, practice problems in a code editor, submit their work for evaluation, and track their progress, while the agentic layer powered by a language model keeps every response grounded in the learning experience.
 
----
+## Tech Stack
 
-## Project Overview
+### Frontend
+- React (with vite is the build tool and dev server)
 
-**Agentic TA** is an AI-powered Teaching Assistant for Computer Science students.  
-The system focuses only on **Programming** and **Data Structures & Algorithms (DSA)**.
+### Backend
+- Node.js + Express (REST API, authentication, validation)
 
-The goal of this project is to help students:
+### Database
+- MongoDB (with Mongoose ODM)
 
-- Learn programming and DSA concepts
-- Practice coding problems
-- Get AI-based hints, steps, and feedback
-- Track their learning progress
-- Chat with an AI tutor for guidance
+### AI Agent
+- Python + Flask (explanation, hints, steps, feedback, chat endpoints backed by an LLM)
 
-Teachers/Admins will also be able to manage topics and problems.
+### How to Run
 
----
+### Frontend
+1. `cd frontend`
+2. `npm install`
+3. `npm run dev` → open the printed localhost URL
 
-## Current Status
+### Backend
+1. `cd backend`
+2. `npm install`
+3. `node index.js` → API responds with "API Running" on http://localhost:5000
 
-This project is currently under development.
+### AI Agent
+1. `cd ai-agent`
+2. `python -m venv venv && source venv/bin/activate` (on Windows: `venv\Scripts\activate`)
+3. `pip install -r requirements.txt && python app.py` → JSON status on http://localhost:8000
 
-I am building the system step by step according to the approved project proposal and detailed modules plan.
+## Environment variables
 
----
+Each service reads its configuration from a `.env` file (never committed to git):
 
-## Planned Tech Stack
-
-- **Frontend:** React.js
-- **Backend:** Node.js + Express.js
-- **Database:** MongoDB
-- **AI Agent:** Python (Flask)
-- **Authentication:** JWT
-
----
-
-## Planned Features
-
-### Student Side
-- Register / Login
-- View Topics and Lessons
-- Solve Coding Problems
-- Get AI Hints, Steps & Feedback
-- AI Chat Support
-- Progress Tracking
-
-### Admin Side
-- Manage Topics
-- Manage Problems
-
----
+- `backend/.env`
+  - `PORT` — port the Express API listens on (5000)
+  - `MONGO_URI` — MongoDB connection string (`mongodb://localhost:27017/agentic-ta`)
+  - `JWT_SECRET` — secret used to sign auth tokens; replace the placeholder with a strong random value before any real deployment
+- `ai-agent/.env`
+  - `PORT` — port the Flask AI agent listens on (8000)
+  - `GEMINI_API_KEY` — your OpenAI API key; keep it private
 
 ## Project Structure (Planned)
 
