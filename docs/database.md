@@ -63,7 +63,7 @@ design; matching Mongoose models live in `backend/models/`.
 | userId      | ObjectId | ref: `User`                                 | Student who submitted                       |
 | problemId   | ObjectId | ref: `Problem`                              | Problem being attempted                     |
 | code        | String   | required                                    | Submitted source code (from Module 78)      |
-| language    | String   | default: `javascript`                       | Editor language; Python/C++ later if added   |
+| language    | String   | default: `python`                       | Editor language; Python/C++ later if added   |
 | status      | String   | enum: `pending`, `passed`, `failed`         | Set by the checker (Module 95/96)            |
 | feedback    | String   | —                                           | AI/automatic feedback shown after grading    |
 | submittedAt | Date     | —                                           | Submission timestamp                         |
