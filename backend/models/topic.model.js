@@ -1,27 +1,29 @@
-import mongoose from "mongoose";
+import mongoose from 'mongoose';
 
-const topicSchema = new mongoose.Schema({
-    title : {
-        type : String,
-        required: true
+const topicSchema = new mongoose.Schema(
+  {
+    title: {
+      type: String,
+      required: true,
     },
-    description : {
-        type : String
+    description: {
+      type: String,
     },
-    category : {
-        type : String,
-        enum : ["Programming" , "DSA"]
+    category: {
+      type: String,
+      enum: ['Programming', 'DSA'],
     },
-    order : {
-        type : Number
+    order: {
+      type: Number,
     },
-    isPublished : {
-        type : Boolean,
-        default : true,
+    isPublished: {
+      type: Boolean,
+      default: true,
     },
+  },
+  { timestamps: true },
+);
 
-} , {timestamps : true})
-
-const Topic = mongoose.model('Topic' , topicSchema);
+const Topic = mongoose.model('Topic', topicSchema);
 
 export default Topic;

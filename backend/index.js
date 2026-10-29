@@ -1,5 +1,5 @@
-import express from 'express'
-import cors from 'cors'
+import express from 'express';
+import cors from 'cors';
 
 const app = express();
 
@@ -8,11 +8,10 @@ const PORT = 5000;
 app.use(cors());
 app.use(express.json());
 
+app.get('/', (req, res) => {
+  res.send('API running');
+});
 
-app.get('/' , (req , res)=>{
-    res.send("API running");
-})
-
-app.listen(PORT , ()=>{
-    console.log(`Server on ${PORT}`)
-})
+app.listen(PORT, () => {
+  console.log(`Server on ${PORT}`);
+});

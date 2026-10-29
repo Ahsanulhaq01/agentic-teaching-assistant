@@ -1,31 +1,34 @@
-import mongoose, { Schema } from "mongoose";
+import mongoose, { Schema } from 'mongoose';
 
-const progressSchema = new mongoose.Schema({
-    userId : {
-        type : Schema.Types.ObjectId,
-        ref : 'User'
+const progressSchema = new mongoose.Schema(
+  {
+    userId: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
     },
-    topicId : {
-        type : Schema.Types.ObjectId,
-        ref : 'Topic'
+    topicId: {
+      type: Schema.Types.ObjectId,
+      ref: 'Topic',
     },
-    completedLessons : {
-        type : Schema.Types.ObjectId,
-        ref : 'Lesson'
+    completedLessons: {
+      type: Schema.Types.ObjectId,
+      ref: 'Lesson',
     },
-    solvedProblems : {
-        type : Schema.Types.ObjectId,
-        ref : 'Problem'
+    solvedProblems: {
+      type: Schema.Types.ObjectId,
+      ref: 'Problem',
     },
-    lastAccessed : {
-        type : Date,
+    lastAccessed: {
+      type: Date,
     },
-    percentComplete : {
-        type : Number, 
-        default : 0,
-    }
-} , {timestamps : true})
+    percentComplete: {
+      type: Number,
+      default: 0,
+    },
+  },
+  { timestamps: true },
+);
 
-const Progress = mongoose.model('Progress' , progressSchema);
+const Progress = mongoose.model('Progress', progressSchema);
 
 export default Progress;
