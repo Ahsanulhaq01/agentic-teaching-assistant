@@ -20,7 +20,7 @@ export const Navbar = () => {
           <span className="brand-icon" aria-hidden="true">
             TA
           </span>
-          <span>Agentic TA(DSA , Programming)</span>
+          <span>Agentic TA</span>
         </Link>
 
         {/* Zone 2: Navigation Links */}
