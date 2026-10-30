@@ -76,6 +76,10 @@ jobs:
                       `${model}: attempt ${attempt}/${maxAttemptsPerModel}`
                     );
 
+                    // Give the second attempt more room to finish.
+                    const tokenLimit =
+                      attempt === 1 ? maxOutputTokens : maxOutputTokens * 2;
+
                     const url =
                       `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
@@ -91,7 +95,7 @@ jobs:
                         }],
                         generationConfig: {
                           temperature: 0.2,
-                          maxOutputTokens
+                          maxOutputTokens: tokenLimit
                         }
                       }),
                       signal: AbortSignal.timeout(timeoutMs)
@@ -104,26 +108,17 @@ jobs:
                         `Gemini ${model} returned ${response.status}: ${errorText}`
                       );
 
-                      // Authentication, permission, or invalid request errors
-                      // should not be hidden by trying other models.
                       if ([400, 401, 403].includes(response.status)) {
                         throw error;
                       }
 
                       lastError = error;
 
-                      // Try the next free model for unavailable models
-                      // or exhausted rate limits.
                       if ([404, 429].includes(response.status)) {
                         core.warning(
                           `${model} unavailable or rate-limited. Trying next free model.`
                         );
                         break;
-                      }
-
-                      // Retry temporary server errors.
-                      if (response.status >= 500) {
-                        throw error;
                       }
 
                       throw error;
@@ -137,19 +132,24 @@ jobs:
                       .join("")
                       .trim();
 
-                    if (!text) {
+                    const finishReason = candidate?.finishReason || "unknown";
+
+                    // Do not accept incomplete or empty responses.
+                    if (finishReason === "MAX_TOKENS") {
                       throw new Error(
-                        `${model} returned no text. Finish reason: ${
-                          candidate?.finishReason || "unknown"
-                        }`
+                        `${model} reached MAX_TOKENS with limit ${tokenLimit}.`
                       );
                     }
 
-                    if (candidate.finishReason === "MAX_TOKENS") {
-                      core.warning(`${model} reached its output token limit.`);
+                    if (!text) {
+                      throw new Error(
+                        `${model} returned no text. Finish reason: ${finishReason}`
+                      );
                     }
 
-                    core.info(`Successfully generated summary using ${model}.`);
+                    core.info(
+                      `Successfully generated complete response using ${model}.`
+                    );
 
                     return text;
 
@@ -169,7 +169,10 @@ jobs:
                     );
 
                     if (attempt < maxAttemptsPerModel) {
-                      const delay = attempt * 10000;
+                      const delay = Math.min(
+                        10000 * Math.pow(2, attempt - 1),
+                        60000
+                      );
 
                       core.info(`Retrying in ${delay / 1000} seconds...`);
 
@@ -212,21 +215,25 @@ jobs:
 
             // Reuse summaries for commits already analyzed.
             // This avoids paying for the same Gemini requests on every push.
+            
             const summaries = new Map();
 
             if (previousComment) {
               const regex =
-                /<!-- commit-summary:([a-f0-9]+) -->\n([\s\S]*?)(?=\n<!-- commit-summary:|\n<!-- overall-summary -->|$)/g;
+                /<!-- commit-summary:([a-f0-9]+) -->\s*[\s\S]*?<!-- summary-body:start -->\s*([\s\S]*?)\s*<!-- summary-body:end -->/g;
 
               let match;
 
               while ((match = regex.exec(previousComment.body)) !== null) {
-                const cachedBlock = match[2].trim();
-                const summaryOnly = cachedBlock.split("\n").slice(3).join("\n").trim();
+                const sha = match[1];
+                const summary = match[2].trim();
 
-                summaries.set(match[1], summaryOnly);
+                if (summary) {
+                  summaries.set(sha, summary);
+                }
               }
             }
+
 
             // Get every commit included in this PR.
             const commits = await github.paginate(
@@ -312,6 +319,7 @@ jobs:
             }
 
             // Create a combined list of individual commit summaries.
+            
             const commitSections = commits.map(commit => {
               const sha = commit.sha;
               const shortSha = sha.slice(0, 7);
@@ -322,9 +330,12 @@ jobs:
                 `### Commit: ${shortSha}`,
                 `**${message}**`,
                 "",
-                summaries.get(sha)
+                "<!-- summary-body:start -->",
+                summaries.get(sha),
+                "<!-- summary-body:end -->"
               ].join("\n");
             });
+
 
             // Ask Gemini for an overall PR summary using the individual summaries.
             const combinedSummaries = commits.map(commit => {
@@ -333,24 +344,31 @@ jobs:
               }`;
             }).join("\n\n");
 
+            
             const overallPrompt = `
-            You are a senior software engineer.
+            You are a senior software engineer reviewing a Pull Request.
 
-            Create a concise summary of this Pull Request.
+            Write a useful summary based ONLY on the supplied information.
 
-            Include:
+            Use exactly these headings:
 
-            1. Purpose: What is this PR trying to achieve?
-            2. Changes: List the 3 most important changes.
-            3. Review: Mention up to 3 things reviewers should check.
+            ### Purpose
+            Explain the main goal of this PR in 1-2 sentences.
+
+            ### Key Changes
+            List the 3 most important final changes.
+
+            ### Reviewer Checklist
+            List up to 3 specific things reviewers should verify.
 
             Rules:
-            - Maximum 100 words.
-            - Use concise Markdown.
-            - Avoid repeating individual commit summaries.
-            - Mention the final implementation, not outdated intermediate changes.
-            - Do not invent facts.
+            - Maximum 150 words.
+            - Include concrete technical details.
+            - Summarize the final implementation, not intermediate changes.
+            - Do not repeat individual commit summaries.
+            - Do not invent functionality.
             - Do not claim tests passed without evidence.
+            - If information is insufficient, say so.
 
             PR title: ${pr.title}
 
@@ -361,7 +379,8 @@ jobs:
             ${combinedSummaries.slice(0, 10000)}
             `;
 
-            const overallSummary = await askGemini(overallPrompt, 350);
+            const overallSummary = await askGemini(overallPrompt, 500);
+
 
             // Build one comment containing all commit summaries.
             const body = [
