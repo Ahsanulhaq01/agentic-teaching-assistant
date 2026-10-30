@@ -43,7 +43,7 @@ jobs:
             const pr = context.payload.pull_request;
 
             const marker = "<!-- ai-commit-summary -->";
-            const model = "gemini-2.5-flash";
+            const model = "gemini-3.8-flash";
 
             if (!process.env.GEMINI_API_KEY) {
               throw new Error("GEMINI_API_KEY secret is missing.");
