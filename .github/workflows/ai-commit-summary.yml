@@ -193,6 +193,7 @@ jobs:
                   lastError?.message || "Unknown error"
                 }`
               );
+              // Test: verify cached commit summaries.
             }
 
 
