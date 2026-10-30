@@ -43,7 +43,12 @@ jobs:
             const pr = context.payload.pull_request;
 
             const marker = "<!-- ai-commit-summary -->";
-            const model = "gemini-3.8-flash";
+            // Only use models listed with free-tier standard pricing.
+            const FREE_MODELS = [
+              "gemini-3.6-flash",
+              "gemini-3.5-flash-lite",
+              "gemini-3.5-flash"
+            ];
 
             if (!process.env.GEMINI_API_KEY) {
               throw new Error("GEMINI_API_KEY secret is missing.");
@@ -51,35 +56,79 @@ jobs:
 
             // Call Gemini with a small retry for temporary API errors.
             
+            
             async function askGemini(prompt, maxOutputTokens = 500) {
-              const url =
-                `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+              const maxAttemptsPerModel = 2;
+              const timeoutMs = 120000;
 
-              const maxAttempts = 4;
+              let lastError = null;
 
-              for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-                try {
-                  core.info(`Gemini request attempt ${attempt}/${maxAttempts}`);
+              for (const model of FREE_MODELS) {
+                core.info(`Trying free Gemini model: ${model}`);
 
-                  const response = await fetch(url, {
-                    method: "POST",
-                    headers: {
-                      "Content-Type": "application/json",
-                      "x-goog-api-key": process.env.GEMINI_API_KEY
-                    },
-                    body: JSON.stringify({
-                      contents: [{
-                        parts: [{ text: prompt }]
-                      }],
-                      generationConfig: {
-                        temperature: 0.2,
-                        maxOutputTokens
+                for (
+                  let attempt = 1;
+                  attempt <= maxAttemptsPerModel;
+                  attempt++
+                ) {
+                  try {
+                    core.info(
+                      `${model}: attempt ${attempt}/${maxAttemptsPerModel}`
+                    );
+
+                    const url =
+                      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+
+                    const response = await fetch(url, {
+                      method: "POST",
+                      headers: {
+                        "Content-Type": "application/json",
+                        "x-goog-api-key": process.env.GEMINI_API_KEY
+                      },
+                      body: JSON.stringify({
+                        contents: [{
+                          parts: [{ text: prompt }]
+                        }],
+                        generationConfig: {
+                          temperature: 0.2,
+                          maxOutputTokens
+                        }
+                      }),
+                      signal: AbortSignal.timeout(timeoutMs)
+                    });
+
+                    if (!response.ok) {
+                      const errorText = await response.text();
+
+                      const error = new Error(
+                        `Gemini ${model} returned ${response.status}: ${errorText}`
+                      );
+
+                      // Authentication, permission, or invalid request errors
+                      // should not be hidden by trying other models.
+                      if ([400, 401, 403].includes(response.status)) {
+                        throw error;
                       }
-                    }),
-                    signal: AbortSignal.timeout(120000)
-                  });
 
-                  if (response.ok) {
+                      lastError = error;
+
+                      // Try the next free model for unavailable models
+                      // or exhausted rate limits.
+                      if ([404, 429].includes(response.status)) {
+                        core.warning(
+                          `${model} unavailable or rate-limited. Trying next free model.`
+                        );
+                        break;
+                      }
+
+                      // Retry temporary server errors.
+                      if (response.status >= 500) {
+                        throw error;
+                      }
+
+                      throw error;
+                    }
+
                     const data = await response.json();
                     const candidate = data.candidates?.[0];
 
@@ -90,56 +139,59 @@ jobs:
 
                     if (!text) {
                       throw new Error(
-                        `Gemini returned an empty response. Finish reason: ${
+                        `${model} returned no text. Finish reason: ${
                           candidate?.finishReason || "unknown"
                         }`
                       );
                     }
 
                     if (candidate.finishReason === "MAX_TOKENS") {
-                      core.warning("Gemini reached its output token limit.");
+                      core.warning(`${model} reached its output token limit.`);
                     }
 
+                    core.info(`Successfully generated summary using ${model}.`);
+
                     return text;
-                  }
 
-                  const errorText = await response.text();
+                  } catch (error) {
+                    lastError = error;
 
-                  // Retry temporary API errors only.
-                  if (
-                    response.status !== 429 &&
-                    response.status < 500
-                  ) {
-                    throw new Error(
-                      `Gemini API error ${response.status}: ${errorText}`
+                    if (
+                      error.message.includes("returned 400:") ||
+                      error.message.includes("returned 401:") ||
+                      error.message.includes("returned 403:")
+                    ) {
+                      throw error;
+                    }
+
+                    core.warning(
+                      `${model}, attempt ${attempt} failed: ${error.message}`
                     );
+
+                    if (attempt < maxAttemptsPerModel) {
+                      const delay = attempt * 10000;
+
+                      core.info(`Retrying in ${delay / 1000} seconds...`);
+
+                      await new Promise(resolve =>
+                        setTimeout(resolve, delay)
+                      );
+                    }
                   }
-
-                  throw new Error(
-                    `Temporary Gemini API error ${response.status}: ${errorText}`
-                  );
-
-                } catch (error) {
-                  if (attempt === maxAttempts) {
-                    throw new Error(
-                      `Gemini failed after ${maxAttempts} attempts: ${error.message}`
-                    );
-                  }
-
-                  core.warning(
-                    `Gemini request failed on attempt ${attempt}: ${error.message}`
-                  );
-
-                  const delay = attempt * 5000;
-
-                  core.info(`Retrying Gemini request in ${delay / 1000} seconds...`);
-
-                  await new Promise(resolve => setTimeout(resolve, delay));
                 }
+
+                core.warning(
+                  `Moving to the next free model after ${model} failed.`
+                );
               }
 
-              throw new Error("Gemini request failed.");
+              throw new Error(
+                `All free Gemini models failed. Last error: ${
+                  lastError?.message || "Unknown error"
+                }`
+              );
             }
+
 
 
             // Find the previous AI comment, if one exists.
