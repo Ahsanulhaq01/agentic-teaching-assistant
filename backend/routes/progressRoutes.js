@@ -13,3 +13,5 @@ router.route('/me').get(protect, myProgress);
 router.route('/complete-lesson').post(protect, completedLessonProgress);
 
 router.route('/solve-problem').post(protect, solvedProblemProgress);
+
+export default router;

@@ -16,3 +16,5 @@ router.route('/:id').get(getSingleLesson);
 router.route('/').post(adminOnly, createLesson);
 
 router.route('/:id').delete(adminOnly, deleteLesson);
+
+export default router;

@@ -7,3 +7,5 @@ const router = Router();
 router.route('/').post(protect, createSubmission);
 
 router.route('/me').get(protect, currentUserSubmission);
+
+export default router;

@@ -1,17 +1,11 @@
-import express from 'express';
-import cors from 'cors';
-
-const app = express();
-
-const PORT = 5000;
-
-app.use(cors());
-app.use(express.json());
+import { app } from './app.js';
+import dotenv from 'dotenv';
+dotenv.config();
 
 app.get('/', (req, res) => {
   res.send('API running');
 });
 
-app.listen(PORT, () => {
-  console.log(`Server on ${PORT}`);
+app.listen(process.env.PORT, () => {
+  console.log(`Server on ${process.env.PORT}`);
 });

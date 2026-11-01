@@ -17,3 +17,5 @@ router.route('/:id').get(singleProblem);
 router.route('/:id').post(protect, adminOnly, createProblem);
 router.route('/:id').put(protect, adminOnly, upadateProblem);
 router.route('/:id').delete(protect, adminOnly, deleteProblem);
+
+export default router;
