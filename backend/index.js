@@ -1,17 +1,18 @@
-import express from 'express';
-import cors from 'cors';
+import { app } from './app.js';
+import dotenv from 'dotenv';
+import { connectDB } from './db/index.js';
+dotenv.config();
 
-const app = express();
+connectDB()
+  .then(() => {
+    app.on('error', () => {
+      console.log('get error while connecting to DB');
+    });
 
-const PORT = 5000;
-
-app.use(cors());
-app.use(express.json());
-
-app.get('/', (req, res) => {
-  res.send('API running');
-});
-
-app.listen(PORT, () => {
-  console.log(`Server on ${PORT}`);
-});
+    app.listen(process.env.PORT, () => {
+      console.log(`Server is listening  on port : ${process.env.PORT}`);
+    });
+  })
+  .catch((error) => {
+    console.log(`DB connection failed ${error}`);
+  });
