@@ -1,17 +1,20 @@
 import express from 'express';
 import cors from 'cors';
-
+import cookieParser from 'cookie-parser';
 import topicRoutes from './routes/topicRoutes.js';
 import lessonRoutes from './routes/lessonRoutes.js';
 import problemRoutes from './routes/problemRoutes.js';
 import submissionRoutes from './routes/submissionRoutes.js';
 import progressRoutes from './routes/progressRoutes.js';
+import authRoutes from './routes/authRoutes.js';
 
 const app = express();
 
+app.use(cookieParser());
 app.use(cors());
 app.use(express.json());
 
+app.use('/api/auth', authRoutes);
 app.use('/api/topics', topicRoutes);
 app.use('/api/lessons', lessonRoutes);
 app.use('/api/problems', problemRoutes);
