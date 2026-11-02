@@ -34,6 +34,7 @@ jobs:
 
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          LACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
 
         with:
           script: |
@@ -423,4 +424,42 @@ jobs:
               });
 
               core.info("Created a new AI summary comment.");
+            }
+                        // Send the AI summary to the existing Slack channel
+            // only when a PR is first opened.
+            if (context.payload.action === "opened") {
+              const slackWebhookUrl = process.env.SLACK_WEBHOOK_URL;
+
+              if (!slackWebhookUrl) {
+                core.warning(
+                  "SLACK_WEBHOOK_URL secret is missing. Slack notification skipped."
+                );
+              } else {
+                const slackMessage = {
+                  text: [
+                    `*New Pull Request #${prNumber}*`,
+                    `<${pr.html_url}|${pr.title}>`,
+                    `Author: ${pr.user.login}`,
+                    "",
+                    "*AI-generated PR Summary*",
+                    overallSummary,
+                  ].join("\n"),
+                };
+
+                const slackResponse = await fetch(slackWebhookUrl, {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                  },
+                  body: JSON.stringify(slackMessage),
+                });
+
+                if (!slackResponse.ok) {
+                  core.warning(
+                    `Slack notification failed: ${slackResponse.status} ${await slackResponse.text()}`
+                  );
+                } else {
+                  core.info("AI PR summary sent to Slack.");
+                }
+              }
             }
