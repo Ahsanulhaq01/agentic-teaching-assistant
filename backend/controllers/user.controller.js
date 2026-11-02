@@ -45,11 +45,16 @@ const loginUser = asyncHandler(async (req, res) => {
 
   // const payload = { id: user._id, role: user.role };
 
-  // const token = jwt.sign(payload, process.env.JWT_SECRET, { expireIn: '7d' });
+  // const token = jwt.sign(payload, process.env.JWT_SECRET);
 
   const loggedInUser = await User.findById(user._id).select('-password');
 
   return res.status(200).json(new ApiResponse(200, loggedInUser, 'User Successfully Logged In'));
 });
 
-export { registerUser, loginUser };
+const getUser = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.user._id).select('-password');
+  return res.status(200).json(new ApiResponse(200, user, 'User successfully fetched'));
+});
+
+export { registerUser, loginUser, getUser };
