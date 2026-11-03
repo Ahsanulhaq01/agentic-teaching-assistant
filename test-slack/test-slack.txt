@@ -1,1 +1,0 @@
-test: checking that either the AI PR summary is send to slack channel or not
