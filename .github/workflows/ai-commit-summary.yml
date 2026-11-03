@@ -34,7 +34,7 @@ jobs:
 
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          LACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
 
         with:
           script: |
