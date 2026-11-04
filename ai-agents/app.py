@@ -9,11 +9,6 @@ app = Flask(__name__)
 CORS(app)
 
 
-@app.route("/health")
-def health():
-    return jsonify({"status": "ok"})
-
-
 @app.route("/explain", methods=["POST"])
 def explain():
     try:

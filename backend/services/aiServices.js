@@ -11,15 +11,15 @@ async function callHint(problem, student_code) {
 }
 
 async function callFeedback(code, problem) {
-  return postToAgent('/hint', { code, problem });
+  return postToAgent('/feedback', { code, problem });
 }
 
 async function callSteps(data, problem) {
-  return postToAgent('/hint', { data, problem });
+  return postToAgent('/steps', { data, problem });
 }
 
 async function callChat(message, history) {
-  return postToAgent('/hint', { message, history });
+  return postToAgent('/chat', { message, history });
 }
 
 async function postToAgent(path, body) {
