@@ -7,6 +7,7 @@ import problemRoutes from './routes/problemRoutes.js';
 import submissionRoutes from './routes/submissionRoutes.js';
 import progressRoutes from './routes/progressRoutes.js';
 import authRoutes from './routes/authRoutes.js';
+import agentRoutes from './routes/agentRoutes.js';
 
 const app = express();
 
@@ -20,5 +21,6 @@ app.use('/api/lessons', lessonRoutes);
 app.use('/api/problems', problemRoutes);
 app.use('/api/submissions', submissionRoutes);
 app.use('/api/progress', progressRoutes);
+app.use('/api/agent', agentRoutes);
 
 export { app };
