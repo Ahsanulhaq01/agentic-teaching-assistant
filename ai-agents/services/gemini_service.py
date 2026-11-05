@@ -1,6 +1,6 @@
 import os
 
-from dotenv import load_dotenv
+from dotenv import load_dotenv  # type:ignore
 from google import genai
 
 load_dotenv()
@@ -20,5 +20,7 @@ def generate_response(prompt):
         model=MODEL_NAME,
         contents=prompt,
     )
+    if not response.text:
+        raise RuntimeError("Gemini return an empty response")
 
     return response.text

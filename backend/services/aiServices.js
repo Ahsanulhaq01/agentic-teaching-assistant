@@ -1,6 +1,6 @@
 import axios from 'axios';
-const AGENT_URL = 'http://localhost:8000';
-const AGENT_TIMEOUT_MS = 10000;
+const AGENT_URL = process.env.AI_SERVICE_URL;
+const AGENT_TIMEOUT_MS = 60000;
 
 async function callExplain(concept, topic) {
   return postToAgent('/explain', { concept, topic });
@@ -14,8 +14,8 @@ async function callFeedback(code, problem) {
   return postToAgent('/feedback', { code, problem });
 }
 
-async function callSteps(data, problem) {
-  return postToAgent('/steps', { data, problem });
+async function callSteps(problem) {
+  return postToAgent('/steps', { problem });
 }
 
 async function callChat(message, history) {
