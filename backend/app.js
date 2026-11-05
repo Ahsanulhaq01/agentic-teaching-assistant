@@ -8,6 +8,7 @@ import submissionRoutes from './routes/submissionRoutes.js';
 import progressRoutes from './routes/progressRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import agentRoutes from './routes/agentRoutes.js';
+import { errorHandler } from './middleware/errorHandler.js';
 
 const app = express();
 
@@ -23,4 +24,5 @@ app.use('/api/submissions', submissionRoutes);
 app.use('/api/progress', progressRoutes);
 app.use('/api/agent', agentRoutes);
 
+app.use(errorHandler);
 export { app };
