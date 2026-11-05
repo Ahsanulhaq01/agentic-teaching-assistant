@@ -30,9 +30,9 @@ const getFeedback = asyncHandler(async (req, res) => {
 });
 
 const getSteps = asyncHandler(async (req, res) => {
-  const { data, problem } = req.body;
+  const { problem } = req.body;
 
-  const response = await callSteps(data, problem);
+  const response = await callSteps(problem);
   return res.status(200).json(new ApiResponse(200, response, 'steps done'));
 });
 

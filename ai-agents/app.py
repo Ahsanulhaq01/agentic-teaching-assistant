@@ -113,7 +113,7 @@ def steps():
                 {"error": "Missing required field(s): problem_description"}
             ), 400
 
-        prompt = STEPS_PROMPT.format(data=data, problem=problem)
+        prompt = STEPS_PROMPT.format(problem=problem)
         step_response = generate_response(prompt)
         return jsonify({"steps": step_response})
     except Exception as error:
