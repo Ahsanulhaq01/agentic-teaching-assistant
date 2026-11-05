@@ -1,20 +1,40 @@
 import { Router } from 'express';
-import { adminOnly } from '../middleware/auth.js';
+import { protect, adminOnly } from '../middleware/auth.js';
+import { validateRequest } from '../middleware/validateRequest.js';
+import {
+  createLessonSchema,
+  updateLessonSchema,
+  lessonParamsSchema,
+  getLessonsQuerySchema,
+} from '../validators/lesson.validator.js';
 import {
   getLessons,
   getSingleLesson,
   createLesson,
   deleteLesson,
+  updateLesson,
 } from '../controllers/lesson.controller.js';
 
 const router = Router();
 
-router.route('/').get(getLessons);
+router.route('/').get(validateRequest(getLessonsQuerySchema, 'query'), getLessons);
 
-router.route('/:id').get(getSingleLesson);
+router.route('/:id').get(validateRequest(lessonParamsSchema, 'params'), getSingleLesson);
 
-router.route('/').post(adminOnly, createLesson);
+router.route('/').post(validateRequest(createLessonSchema), createLesson);
 
-router.route('/:id').delete(adminOnly, deleteLesson);
+router
+  .route('/:id')
+  .put(
+    protect,
+    adminOnly,
+    validateRequest(lessonParamsSchema, 'params'),
+    validateRequest(updateLessonSchema),
+    updateLesson,
+  );
+
+router
+  .route('/:id')
+  .delete(protect, adminOnly, validateRequest(lessonParamsSchema, 'params'), deleteLesson);
 
 export default router;
