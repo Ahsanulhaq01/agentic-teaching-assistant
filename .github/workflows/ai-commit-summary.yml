@@ -46,9 +46,18 @@ jobs:
             const marker = "<!-- ai-commit-summary -->";
             // Only use models listed with free-tier standard pricing.
             const FREE_MODELS = [
-              "gemini-3.6-flash",
-              "gemini-3.5-flash-lite",
-              "gemini-3.5-flash"
+              {
+                name: "gemini-3.5-flash-lite",
+                maxOutputTokens: 350,
+              },
+              {
+                name: "gemini-3.5-flash",
+                maxOutputTokens: 500,
+              },
+              {
+                name: "gemini-3.6-flash",
+                maxOutputTokens: 500,
+              },
             ];
 
             if (!process.env.GEMINI_API_KEY) {
@@ -59,143 +68,161 @@ jobs:
             
             
             async function askGemini(prompt, maxOutputTokens = 500) {
-              const maxAttemptsPerModel = 2;
-              const timeoutMs = 120000;
+            const maxAttemptsPerModel = 2;
+            const timeoutMs = 120000;
 
-              let lastError = null;
+            let lastError = null;
 
-              for (const model of FREE_MODELS) {
-                core.info(`Trying free Gemini model: ${model}`);
+            for (const modelConfig of FREE_MODELS) {
+              const { name: model, maxOutputTokens: modelTokenLimit } = modelConfig;
 
-                for (
-                  let attempt = 1;
-                  attempt <= maxAttemptsPerModel;
-                  attempt++
-                ) {
-                  try {
-                    core.info(
-                      `${model}: attempt ${attempt}/${maxAttemptsPerModel}`
+              core.info(`Trying Gemini model: ${model}`);
+
+              for (
+                let attempt = 1;
+                attempt <= maxAttemptsPerModel;
+                attempt++
+              ) {
+                try {
+                  core.info(
+                    `${model}: attempt ${attempt}/${maxAttemptsPerModel}`
+                  );
+
+                  // Use the lower of the function's requested limit
+                  // and this model's configured output limit.
+                  const tokenLimit = Math.min(
+                    maxOutputTokens,
+                    modelTokenLimit
+                  );
+
+                  const url =
+                    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+
+                  const response = await fetch(url, {
+                    method: "POST",
+                    headers: {
+                      "Content-Type": "application/json",
+                      "x-goog-api-key": process.env.GEMINI_API_KEY
+                    },
+                    body: JSON.stringify({
+                      contents: [
+                        {
+                          parts: [{ text: prompt }]
+                        }
+                      ],
+                      generationConfig: {
+                        temperature: 0.2,
+                        maxOutputTokens: tokenLimit
+                      }
+                    }),
+                    signal: AbortSignal.timeout(timeoutMs)
+                  });
+
+                  if (!response.ok) {
+                    const errorText = await response.text();
+
+                    const error = new Error(
+                      `Gemini ${model} returned ${response.status}: ${errorText}`
                     );
 
-                    // Give the second attempt more room to finish.
-                    const tokenLimit =
-                      attempt === 1 ? maxOutputTokens : maxOutputTokens * 2;
-
-                    const url =
-                      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-
-                    const response = await fetch(url, {
-                      method: "POST",
-                      headers: {
-                        "Content-Type": "application/json",
-                        "x-goog-api-key": process.env.GEMINI_API_KEY
-                      },
-                      body: JSON.stringify({
-                        contents: [{
-                          parts: [{ text: prompt }]
-                        }],
-                        generationConfig: {
-                          temperature: 0.2,
-                          maxOutputTokens: tokenLimit
-                        }
-                      }),
-                      signal: AbortSignal.timeout(timeoutMs)
-                    });
-
-                    if (!response.ok) {
-                      const errorText = await response.text();
-
-                      const error = new Error(
-                        `Gemini ${model} returned ${response.status}: ${errorText}`
-                      );
-
-                      if ([400, 401, 403].includes(response.status)) {
-                        throw error;
-                      }
-
-                      lastError = error;
-
-                      if ([404, 429].includes(response.status)) {
-                        core.warning(
-                          `${model} unavailable or rate-limited. Trying next free model.`
-                        );
-                        break;
-                      }
-
+                    // These usually indicate a configuration or API-key issue.
+                    if ([400, 401, 403].includes(response.status)) {
                       throw error;
                     }
 
-                    const data = await response.json();
-                    const candidate = data.candidates?.[0];
-
-                    const text = candidate?.content?.parts
-                      ?.map(part => part.text || "")
-                      .join("")
-                      .trim();
-
-                    const finishReason = candidate?.finishReason || "unknown";
-
-                    // Do not accept incomplete or empty responses.
-                    if (finishReason === "MAX_TOKENS") {
-                      throw new Error(
-                        `${model} reached MAX_TOKENS with limit ${tokenLimit}.`
-                      );
-                    }
-
-                    if (!text) {
-                      throw new Error(
-                        `${model} returned no text. Finish reason: ${finishReason}`
-                      );
-                    }
-
-                    core.info(
-                      `Successfully generated complete response using ${model}.`
-                    );
-
-                    return text;
-
-                  } catch (error) {
                     lastError = error;
 
-                    if (
-                      error.message.includes("returned 400:") ||
-                      error.message.includes("returned 401:") ||
-                      error.message.includes("returned 403:")
-                    ) {
-                      throw error;
+                    // Model unavailable or quota/rate limit reached:
+                    // move directly to the next model.
+                    if ([404, 429].includes(response.status)) {
+                      core.warning(
+                        `${model} unavailable or rate-limited. Trying next model.`
+                      );
+                      break;
                     }
 
-                    core.warning(
-                      `${model}, attempt ${attempt} failed: ${error.message}`
+                    throw error;
+                  }
+
+                  const data = await response.json();
+                  const candidate = data.candidates?.[0];
+
+                  const text = candidate?.content?.parts
+                    ?.map((part) => part.text || "")
+                    .join("")
+                    .trim();
+
+                  const finishReason = candidate?.finishReason || "unknown";
+
+                  // The response was cut off because it reached the output limit.
+                  // Do not retry the same model; try the next model.
+                  if (finishReason === "MAX_TOKENS") {
+                    lastError = new Error(
+                      `${model} reached MAX_TOKENS with limit ${tokenLimit}.`
                     );
 
-                    if (attempt < maxAttemptsPerModel) {
-                      const delay = Math.min(
-                        10000 * Math.pow(2, attempt - 1),
-                        60000
-                      );
+                    core.warning(
+                      `${model} response was truncated. Trying the next model.`
+                    );
 
-                      core.info(`Retrying in ${delay / 1000} seconds...`);
+                    break;
+                  }
 
-                      await new Promise(resolve =>
-                        setTimeout(resolve, delay)
-                      );
-                    }
+                  if (!text) {
+                    lastError = new Error(
+                      `${model} returned no text. Finish reason: ${finishReason}`
+                    );
+
+                    core.warning(`${model} returned an empty response.`);
+                    break;
+                  }
+
+                  core.info(
+                    `Successfully generated complete response using ${model}.`
+                  );
+
+                  return text;
+
+                } catch (error) {
+                  lastError = error;
+
+                  // Do not retry invalid requests or authentication failures.
+                  if (
+                    error.message.includes("returned 400:") ||
+                    error.message.includes("returned 401:") ||
+                    error.message.includes("returned 403:")
+                  ) {
+                    throw error;
+                  }
+
+                  core.warning(
+                    `${model}, attempt ${attempt} failed: ${error.message}`
+                  );
+
+                  if (attempt < maxAttemptsPerModel) {
+                    const delay = Math.min(
+                      10000 * Math.pow(2, attempt - 1),
+                      60000
+                    );
+
+                    core.info(`Retrying in ${delay / 1000} seconds...`);
+
+                    await new Promise((resolve) =>
+                      setTimeout(resolve, delay)
+                    );
                   }
                 }
-
-                core.warning(
-                  `Moving to the next free model after ${model} failed.`
-                );
               }
 
-              throw new Error(
-                `All free Gemini models failed. Last error: ${
-                  lastError?.message || "Unknown error"
-                }`
-              );
-              // Test: verify cached commit summaries.
+              core.warning(`Moving to the next model after ${model} failed.`);
             }
+
+            throw new Error(
+              `All Gemini models failed. Last error: ${
+                lastError?.message || "Unknown error"
+              }`
+            );
+             }
 
 
 
