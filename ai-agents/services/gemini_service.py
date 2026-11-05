@@ -7,7 +7,6 @@ load_dotenv()
 
 api_key = os.getenv("GEMINI_API_KEY")
 
-print(api_key)
 if not api_key:
     raise RuntimeError("GEMINI_API_KEY is missing")
 
