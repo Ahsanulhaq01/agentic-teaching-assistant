@@ -1,6 +1,17 @@
-from dotenv import load_dotenv
-from flask import Flask, jsonify, request
-from flask_cors import CORS
+import json
+
+from dotenv import load_dotenv  # type: ignore
+from flask import Flask, jsonify, request  # type: ignore
+from flask_cors import CORS  # type: ignore
+
+from services.gemini_service import generate_response
+from services.prompts import (
+    CHAT_PROMPT,
+    EXPLAIN_PROMPT,
+    FEEDBACK_PROMPT,
+    HINT_PROMPT,
+    STEPS_PROMPT,
+)
 
 load_dotenv()
 
@@ -21,14 +32,9 @@ def explain():
             return jsonify(
                 {"error": f"missing required field(s) : {', '.join(missing)}"}
             ), 400
-        # mock text until the AI call is wired in by a later module
 
-        explanation = (
-            f'"{concept}" sits under the topic "{topic}". '
-            f"Start by stating in one sentence what {concept} takes in and what it produces, "
-            f"then work through one small example by hand before writing any code. "
-            f"(Mock explanation: no model call yet.)"
-        )
+        prompt = EXPLAIN_PROMPT.format(topic=topic, concept=concept)
+        explanation = generate_response(prompt)
 
         return jsonify({"explanation": explanation})
     except Exception as error:
@@ -57,17 +63,9 @@ def hint():
                 {"error": f"Missing required Field(s) : {', '.join(missing)}"}
             ), 400
 
-        # A nudge only — never the finished solution. Deliberately no code here.
-        hint_text = (
-            f'For "{problem}", do not write the whole function yet. First name the smallest input '
-            f"you can answer by hand, then describe out loud what changes as you move from that case "
-            f"to a larger one: if the answer depends on the previous case, you are looking for a loop; "
-            f"if it depends on a smaller version of the same problem, you are looking for recursion. "
-            f"Check that one case against your result before adding more. "
-            f"(Mock hint — no model call yet, and no solution given.)"
-        )
-
-        return jsonify({"hint": hint_text})
+        prompt = HINT_PROMPT.format(problem=problem, student_code=student_code)
+        hint_response = generate_response(prompt)
+        return jsonify({"hint": hint_response})
     except Exception as error:
         print(f"[debug] /hint failed : {type(error).__name__} : {error}", flush=True)
         return jsonify(
@@ -88,18 +86,11 @@ def feedback():
             return jsonify(
                 {"error": f"Missing required field(s) : {', '.join(missing)}"}
             ), 400
-        # Constructive and specific in shape, generic in content: no model call yet, and the
-        # student's code is not echoed back.
-        feedback_text = (
-            f'Good start on "{problem}". Your submission is a single attempt, so read it back and '
-            f"ask three things: does it handle the smallest input, does it handle an input at the "
-            f"edge (empty, one element, or a negative value), and does it return a value rather than "
-            f"only printing one? Name the case that worries you most and run just that case in your "
-            f"head before changing any code. "
-            f"(Mock feedback — no model call yet, so it is not specific to your submission.)"
-        )
 
-        return jsonify({"feedback": feedback_text})
+        prompt = FEEDBACK_PROMPT.format(code=code, problem=problem)
+
+        feedback_response = generate_response(prompt)
+        return jsonify({"feedback": feedback_response})
     except Exception as error:
         print(
             f"[debug] /feedback failed : {type(error).__name__} : {error}", flush=True
@@ -121,17 +112,10 @@ def steps():
             return jsonify(
                 {"error": "Missing required field(s): problem_description"}
             ), 400
-        step_list = [
-            f'Restate "{problem}" in your own words: what do you get as input, and exactly what must '
-            f"you produce as output?",
-            "Work the smallest possible case by hand and write down the answer before touching the keyboard.",
-            "Decide what changes when the input grows by one, and name the value you would keep track "
-            "of while you go (a total, a best-so-far, an index, a visited set).",
-            "Turn that hand method into code for the small case first, check it, then test the edges: "
-            "empty input, one element, and a negative or repeated value.",
-        ]
 
-        return jsonify({"steps": step_list})
+        prompt = STEPS_PROMPT.format(data=data, problem=problem)
+        step_response = generate_response(prompt)
+        return jsonify({"steps": step_response})
     except Exception as error:
         print(f"[debug] /steps failed: {type(error).__name__} : {error}", flush=True)
         return jsonify(
@@ -140,46 +124,6 @@ def steps():
             }
         ), 500
 
-
-CS_KEYWORDS = (
-    "algorithm",
-    "array",
-    "async",
-    "binary",
-    "big-o",
-    "bug",
-    "class",
-    "complexity",
-    "data structure",
-    "debug",
-    "function",
-    "graph",
-    "hash",
-    "index",
-    "list",
-    "loop",
-    "object",
-    "queue",
-    "recurs",
-    "search",
-    "sort",
-    "stack",
-    "string",
-    "time complexity",
-    "space complexity",
-    "tree",
-    "variable",
-    "javascript",
-    "python",
-    "code",
-    "program",
-    "memory",
-    "runtime",
-    "test case",
-    "base case",
-    "vowel",
-    "fib",
-)
 
 OFF_TOPIC_REPLY = (
     "I can only help with the Programming and DSA parts of this course, so I will have to "
@@ -191,36 +135,53 @@ OFF_TOPIC_REPLY = (
 @app.route("/chat", methods=["POST"])
 def chat():
     try:
-        data = request.get_json(silent=True, force=True) or {}
+        data = request.get_json(silent=True) or {}
+
         message = data.get("message")
         history = data.get("history", [])
 
         if not message:
-            return jsonify({"error": "Missing required field(s): message"}), 400
+            return jsonify({"error": "Missing required field: message"}), 400
 
         if not isinstance(message, str) or not isinstance(history, list):
             return jsonify(
-                {"error": "message must be string and history must by list"}
+                {"error": "message must be a string and history must be a list"}
             ), 400
-        lowered = message.lower()
 
-        is_cs = any(word in lowered for word in CS_KEYWORDS)
-        if not is_cs:
-            return jsonify({"reply": OFF_TOPIC_REPLY, "onTopic": False})
-        turns = len(history)
+        recent_history = history[-10:]
 
-        reply = (
-            f"That is in scope. You have {turns} earlier message(s) in this conversation, and the "
-            f"mock reply stays inside Programming and DSA: describe the exact input you tried and "
-            f"what came back, then ask for a hint or the steps so you keep the thinking yourself. "
-            f"(Mock reply — no model call yet.)"
+        prompt = CHAT_PROMPT.format(
+            history=json.dumps(recent_history, ensure_ascii=False),
+            message=message,
         )
-        return jsonify({"reply": reply, "onTopic": True})
-    except Exception as error:
-        print(f"[debug] /chat failed : {type(error).__name__}: {error}", flush=True)
+
+        ai_response = generate_response(prompt)
+
+        result = json.loads(ai_response)
+
+        if (
+            not isinstance(result, dict)
+            or not isinstance(result.get("onTopic"), bool)
+            or not isinstance(result.get("reply"), str)
+        ):
+            raise ValueError("Invalid response format from Gemini")
+
         return jsonify(
             {
-                "error": "something went wrong while preparing the reply. Please try again"
+                "reply": result["reply"],
+                "onTopic": result["onTopic"],
+            }
+        )
+
+    except Exception as error:
+        print(
+            f"[debug] /chat failed: {type(error).__name__}: {error}",
+            flush=True,
+        )
+
+        return jsonify(
+            {
+                "error": "Something went wrong while preparing the reply. Please try again."
             }
         ), 500
 
