@@ -21,6 +21,11 @@ const problemSchema = new mongoose.Schema(
     starterCode: {
       type: String,
     },
+    topicId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Topic',
+      required: true,
+    },
   },
   { timestamps: true },
 );

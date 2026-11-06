@@ -19,6 +19,7 @@ const problemSchema = z.object({
   category: z.enum(['Programming', 'DSA']).optional(),
 
   starterCode: z.string().max(20000, 'Starter code cannot exceed 20000 characters').optional(),
+  topicId: objectIdSchema,
 });
 
 const createProblemSchema = problemSchema;

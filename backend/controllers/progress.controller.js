@@ -19,8 +19,11 @@ const completedLessonProgress = asyncHandler(async (req, res) => {
 
   const progress = await Progress.findOneAndUpdate(
     { userId: req.user._id, topicId: lesson.topicId },
-    { $addToSet: { completedLessons: lesson._id } },
-    { returnDocument: 'after', upsert: true },
+    {
+      $addToSet: { completedLessons: lesson._id },
+      $set: { lastAccessed: new Date() },
+    },
+    { returnDocument: 'after', upsert: true, runValidators: true },
   );
 
   return res
@@ -37,8 +40,11 @@ const solvedProblemProgress = asyncHandler(async (req, res) => {
 
   const progress = await Progress.findOneAndUpdate(
     { userId: req.user._id, topicId: problem.topicId },
-    { $addToSet: { solvedProblems: problem._id } },
-    { returnDocument: 'after', upsert: true },
+    {
+      $addToSet: { solvedProblems: problem._id },
+      $set: { lastAccessed: new Date() },
+    },
+    { returnDocument: 'after', upsert: true, runValidators: true },
   );
 
   return res
