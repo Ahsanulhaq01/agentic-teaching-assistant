@@ -16,7 +16,7 @@ const createSubmission = asyncHandler(async (req, res) => {
 });
 
 const currentUserSubmission = asyncHandler(async (req, res) => {
-  const submission = await Submission.find({ userId: req.user._id }).sort({ createAt: -1 });
+  const submission = await Submission.find({ userId: req.user._id }).sort({ createdAt: -1 });
 
   return res
     .status(200)
