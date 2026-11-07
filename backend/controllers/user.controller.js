@@ -6,11 +6,6 @@ import { ApiResponse } from '../utils/apiResponse.js';
 
 const registerUser = asyncHandler(async (req, res) => {
   const { name, email, password } = req.body;
-  if (!name || !email || !password) {
-    return res
-      .status(400)
-      .json(new ApiResponse(400, null, 'Name , Email and password are required'));
-  }
 
   const existingUser = await User.findOne({ email });
   if (existingUser) {

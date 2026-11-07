@@ -10,14 +10,18 @@ const progressSchema = new mongoose.Schema(
       type: Schema.Types.ObjectId,
       ref: 'Topic',
     },
-    completedLessons: {
-      type: Schema.Types.ObjectId,
-      ref: 'Lesson',
-    },
-    solvedProblems: {
-      type: Schema.Types.ObjectId,
-      ref: 'Problem',
-    },
+    completedLessons: [
+      {
+        type: Schema.Types.ObjectId,
+        ref: 'Lesson',
+      },
+    ],
+    solvedProblems: [
+      {
+        type: Schema.Types.ObjectId,
+        ref: 'Problem',
+      },
+    ],
     lastAccessed: {
       type: Date,
     },

@@ -36,7 +36,7 @@ const createProblem = asyncHandler(async (req, res) => {
   return res.status(201).json(new ApiResponse(201, createdProblem, 'new Problem created'));
 });
 
-const upadateProblem = asyncHandler(async (req, res) => {
+const updateProblem = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const updatedProblem = await Problem.findByIdAndUpdate(id, req.body, {
     returnDocument: 'after',
@@ -58,11 +58,11 @@ const deleteProblem = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const deletedProblem = await Problem.findByIdAndDelete(id);
 
-  if (deletedProblem) {
+  if (!deletedProblem) {
     return res.status(404).json(new ApiResponse(404, null, 'problem not found'));
   }
 
   return res.status(200).json(new ApiResponse(200, deletedProblem, 'problem deteled successfully'));
 });
 
-export { getAllProblems, singleProblem, createProblem, upadateProblem, deleteProblem };
+export { getAllProblems, singleProblem, createProblem, updateProblem, deleteProblem };
