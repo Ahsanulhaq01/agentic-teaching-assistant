@@ -1,5 +1,4 @@
 import axios from 'axios';
-const AGENT_URL = process.env.AI_SERVICE_URL;
 const AGENT_TIMEOUT_MS = 60000;
 
 async function callExplain(concept, topic) {
@@ -23,6 +22,8 @@ async function callChat(message, history) {
 }
 
 async function postToAgent(path, body) {
+  const AGENT_URL = process.env.AI_SERVICE_URL;
+
   try {
     const response = await axios.post(`${AGENT_URL}${path}`, body, {
       timeout: AGENT_TIMEOUT_MS,
