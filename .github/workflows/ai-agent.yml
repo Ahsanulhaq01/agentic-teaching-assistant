@@ -4,13 +4,13 @@ on:
   push:
     branches: [master]
     paths:
-      - "ai-agent/**"
-      - ".github/workflows/ai-agent-ci.yml"
+    - "ai-agents/**"
+    - ".github/workflows/ai-agent.yml"
   pull_request:
     branches: [master]
     paths:
-      - "ai-agent/**"
-      - ".github/workflows/ai-agent-ci.yml"
+    - "ai-agents/**"
+    - ".github/workflows/ai-agent.yml"
 
 jobs:
   python-checks:
@@ -18,7 +18,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: ai-agent
+        working-directory: ai-agents
 
     steps:
       - name: Checkout repository
