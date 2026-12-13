@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
-// import { useApp } from '../context/AppContext';
+import { useApp } from '../context/AppContext';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '../components/common/Button';
 import axiosInstance from '../api/axiosInstances';
 
 export const RegisterPage = () => {
-  // const navigate = useNavigate();
-  // const { setUser } = useApp();
+  const navigate = useNavigate();
+  const { setUser } = useApp();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -29,13 +30,13 @@ export const RegisterPage = () => {
       return;
     }
 
-    // setUser({
-    //   name: fullName,
-    //   email,
-    //   role: 'student',
-    //   joinedDate: 'October 2026',
-    // });
-    // navigate('/dashboard');
+    setUser({
+      name: fullName,
+      email,
+      role: 'student',
+      joinedDate: 'October 2026',
+    });
+    navigate('/dashboard');
 
     try {
       const response = await axiosInstance.post(`/auth/register`, {
