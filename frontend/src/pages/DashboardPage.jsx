@@ -13,7 +13,7 @@ export const DashboardPage = () => {
     useApp();
 
   // Aggregate stats
-  const totalLessons = topics.reduce((acc, t) => acc + t.lessons.length, 0);
+  const totalLessons = topics.reduce((acc, t) => acc + t.lessons?.length, 0);
   const totalProblems = problems.length;
   const completedLessonsCount = completedLessonIds.length;
   const solvedProblemsCount = solvedProblemIds.length;

@@ -4,13 +4,23 @@ import { Button } from '../../components/common/Button';
 import { Badge } from '../../components/common/Badge';
 
 export const AdminTopicsPage = () => {
-  const { topics, addTopic, deleteTopic } = useApp();
+  const { topics, lessons, addTopic, deleteTopic } = useApp();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('DSA');
   const [level, setLevel] = useState('Beginner');
 
+  const getLessonCount = topic => {
+    return lessons.filter(lesson => {
+      const lessonTopicId =
+        typeof lesson.topicId === 'object'
+          ? lesson.topicId?._id
+          : lesson.topicId;
+
+      return String(lessonTopicId) === String(topic._id || topic.id);
+    }).length;
+  };
   const handleCreateTopic = e => {
     e.preventDefault();
     if (!title.trim() || !description.trim()) return;
@@ -64,7 +74,7 @@ export const AdminTopicsPage = () => {
           </thead>
           <tbody>
             {topics.map(topic => (
-              <tr key={topic.id}>
+              <tr key={topic._id || topic.id}>
                 <td>
                   <div style={{ fontWeight: 600, color: '#0F172A' }}>
                     {topic.title}
@@ -98,14 +108,14 @@ export const AdminTopicsPage = () => {
                 </td>
                 <td>
                   <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>
-                    {topic.lessons.length}
+                    {getLessonCount(topic)}
                   </span>
                 </td>
                 <td style={{ textAlign: 'right' }}>
                   <Button
                     variant="danger"
                     size="sm"
-                    onClick={() => deleteTopic(topic.id)}
+                    onClick={() => deleteTopic(topic._id || topic.id)}
                     title="Delete this topic"
                   >
                     Delete

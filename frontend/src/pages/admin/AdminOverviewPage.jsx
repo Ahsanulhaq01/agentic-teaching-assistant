@@ -6,7 +6,7 @@ import { Button } from '../../components/common/Button';
 export const AdminOverviewPage = () => {
   const { topics, problems } = useApp();
 
-  const totalLessons = topics.reduce((acc, t) => acc + t.lessons.length, 0);
+  const totalLessons = topics.reduce((acc, t) => acc + t.lessons?.length, 0);
 
   return (
     <div>
@@ -112,7 +112,7 @@ export const AdminOverviewPage = () => {
                 <td>
                   {topics
                     .filter(t => t.category === 'Programming')
-                    .reduce((acc, t) => acc + t.lessons.length, 0)}{' '}
+                    .reduce((acc, t) => acc + t.lessons?.length, 0)}{' '}
                   Lessons
                 </td>
                 <td>68%</td>

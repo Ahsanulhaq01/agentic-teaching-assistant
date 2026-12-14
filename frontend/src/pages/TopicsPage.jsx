@@ -42,7 +42,7 @@ export const TopicsPage = () => {
                         fontWeight: 500,
                       }}
                     >
-                      {topic.lessons.length} Lessons · {topic.level}
+                      {topic.lessons?.length} Lessons · {topic.level}
                     </span>
                     {isCompleted && (
                       <span
