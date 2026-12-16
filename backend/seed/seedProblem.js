@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import Problem from '../models/problem.model.js';
 import dotenv from 'dotenv';
 import path from 'path';
+import Topic from './../models/topic.model.js';
 
 import { fileURLToPath } from 'url';
 import { DB_NAME } from '../constants.js';
@@ -96,20 +97,49 @@ const dsaProblems = [
 ];
 
 async function seedProblem() {
-  await mongoose.connect(`${process.env.MONGO_URI}/${DB_NAME}`);
+  try {
+    await mongoose.connect(`${process.env.MONGO_URI}/${DB_NAME}`);
 
-  console.log(`seeding problem into ${mongoose.connection.name}`);
+    console.log(`Seeding problems into ${mongoose.connection.name}`);
 
-  const inserted = await Problem.insertMany([...programmingProblems, ...dsaProblems]);
-  console.log(`seeded problem ${inserted.length}`);
-  await mongoose.connection.close();
+    // 1. Find existing topics
+    const programmingTopic = await Topic.findOne({
+      category: 'Programming',
+    });
+
+    const dsaTopic = await Topic.findOne({
+      category: 'DSA',
+    });
+
+    // 2. Check whether topics exist
+    if (!programmingTopic || !dsaTopic) {
+      throw new Error('Programming or DSA topic not found. Seed topics first.');
+    }
+
+    // 3. Assign topicId to Programming problems
+    const programmingProblemsWithTopic = programmingProblems.map((problem) => ({
+      ...problem,
+      topicId: programmingTopic._id,
+    }));
+
+    // 4. Assign topicId to DSA problems
+    const dsaProblemsWithTopic = dsaProblems.map((problem) => ({
+      ...problem,
+      topicId: dsaTopic._id,
+    }));
+
+    // 5. Insert all problems
+    const allProblems = [...programmingProblemsWithTopic, ...dsaProblemsWithTopic];
+
+    const inserted = await Problem.insertMany(allProblems);
+
+    console.log(`Successfully seeded ${inserted.length} problems`);
+  } finally {
+    await mongoose.connection.close();
+  }
 }
 
-seedProblem()
-  .catch((error) => {
-    console.log(`problem seeding failed : ${error.message}`);
-    process.exitCode = 1;
-  })
-  .finally(() => mongoose.connection.close());
-
-// i have done a mistake to not creating a seaprate branch for seeding data so i will copy data of these file into my text editor then create new branch for them after creating it i will be creating these file again
+seedProblem().catch((error) => {
+  console.error(`Problem seeding failed: ${error.message}`);
+  process.exitCode = 1;
+});

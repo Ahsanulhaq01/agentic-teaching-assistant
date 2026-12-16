@@ -39,7 +39,7 @@ export function getTopicProgress(topic, completedLessonIds) {
 
 export function getNextRecommendedLesson(topics, completedLessonIds) {
   for (const topic of topics) {
-    const uncompleted = topic.lessons.find(
+    const uncompleted = topic.lessons?.find(
       l => !completedLessonIds.includes(l.id)
     );
     if (uncompleted) {
