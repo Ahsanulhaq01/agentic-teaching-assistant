@@ -3,7 +3,7 @@ import { ApiResponse } from '../utils/apiResponse.js';
 import { asyncHandler } from '../utils/asynchandler.js';
 
 const allTopic = asyncHandler(async (req, res) => {
-  const topics = await Topic.find({ isPublished: true }).sort({ order: 1 });
+  const topics = await Topic.find({ isPublished: true }).sort({ order: 1 }).populate('lessons');
 
   return res.status(200).json(new ApiResponse(200, topics, 'Successfully all topics get fetched'));
 });
@@ -11,7 +11,7 @@ const allTopic = asyncHandler(async (req, res) => {
 const singleTopic = asyncHandler(async (req, res) => {
   const { id } = req.params;
 
-  const topic = await Topic.findById(id);
+  const topic = await Topic.findById(id).populate('lessons');
 
   if (!topic) {
     return res.status(404).json(new ApiResponse(404, null, 'Topic not found'));

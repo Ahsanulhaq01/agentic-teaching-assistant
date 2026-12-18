@@ -13,7 +13,7 @@ export const DashboardPage = () => {
     useApp();
 
   // Aggregate stats
-  const totalLessons = topics.reduce((acc, t) => acc + t.lessons.length, 0);
+  const totalLessons = topics.reduce((acc, t) => acc + t.lessons?.length, 0);
   const totalProblems = problems.length;
   const completedLessonsCount = completedLessonIds.length;
   const solvedProblemsCount = solvedProblemIds.length;
@@ -23,10 +23,11 @@ export const DashboardPage = () => {
   const overallProgress = calculatePercentage(completedItems, totalItems);
 
   // Next lesson to continue
+  console.log(topics);
   const nextItem = getNextRecommendedLesson(topics, completedLessonIds) || {
     topic: topics[0],
-    lessonTitle: topics[0].lessons[0].title,
-    lessonId: topics[0].lessons[0].id,
+    lessonTitle: topics[0]?.lessons[0]?.title,
+    lessonId: topics[0]?.lessons[0]?._id,
   };
 
   return (
@@ -121,7 +122,7 @@ export const DashboardPage = () => {
         <div className="continue-card">
           <div className="continue-info">
             <div className="continue-badge">
-              Current Module: {nextItem.topic.title}
+              Current Module: {nextItem?.topic?.title}
             </div>
             <h3 className="continue-title">{nextItem.lessonTitle}</h3>
             <p className="continue-desc">

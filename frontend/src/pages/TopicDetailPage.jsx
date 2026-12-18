@@ -9,7 +9,7 @@ export const TopicDetailPage = () => {
   const { topicId } = useParams();
   const { topics, completedLessonIds } = useApp();
 
-  const topic = topics.find(t => t.id === topicId);
+  const topic = topics.find(t => t._id === topicId);
 
   if (!topic) {
     return (
@@ -104,10 +104,10 @@ export const TopicDetailPage = () => {
         </h2>
         <div className="lessons-list">
           {topic.lessons.map((lesson, idx) => {
-            const isCompleted = completedLessonIds.includes(lesson.id);
+            const isCompleted = completedLessonIds.includes(lesson._id);
 
             return (
-              <div key={lesson.id} className="lesson-item">
+              <div key={lesson._id} className="lesson-item">
                 <div className="lesson-item-left">
                   <div
                     className={`lesson-number ${isCompleted ? 'completed' : ''}`}
@@ -153,7 +153,7 @@ export const TopicDetailPage = () => {
                       Not Started
                     </span>
                   )}
-                  <Link to={`/topics/${topic.id}/lessons/${lesson.id}`}>
+                  <Link to={`/topics/${topic._id}/lessons/${lesson._id}`}>
                     <Button
                       variant={isCompleted ? 'outline' : 'primary'}
                       size="sm"

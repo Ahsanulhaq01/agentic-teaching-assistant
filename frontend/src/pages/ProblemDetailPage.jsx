@@ -4,21 +4,22 @@ import { useApp } from '../context/AppContext';
 import { Badge } from '../components/common/Badge';
 import { Button } from '../components/common/Button';
 import { evaluateCodeSubmission } from '../utils/dsaLogic';
+import axiosInstance from '../api/axiosInstances';
 
 export const ProblemDetailPage = () => {
   const { problemId } = useParams();
   const { problems, solvedProblemIds, markProblemSolved } = useApp();
 
-  const problem = problems.find(p => p.id === problemId) || problems[0];
+  const problem = problems.find(p => p._id === problemId) || problems[0];
 
   const [language, setLanguage] = useState('python');
-  const [code, setCode] = useState(problem.starterCode.python);
+  const [code, setCode] = useState(problem?.starterCode);
   const [hintIndex, setHintIndex] = useState(0);
   const [aiResponses, setAiResponses] = useState([
     {
       type: 'chat',
       title: 'Agentic TA Assistant Ready',
-      text: `Hello! I am monitoring your approach to "${problem.title}". You can write your solution on the left, or click "Get Hint", "Get Steps", or "Get Feedback" whenever you need algorithmic guidance.`,
+      text: `Hello! I am monitoring your approach to "${problem?.title}". You can write your solution on the left, or click "Get Hint", "Get Steps", or "Get Feedback" whenever you need algorithmic guidance.`,
     },
   ]);
 
@@ -35,70 +36,117 @@ export const ProblemDetailPage = () => {
     setRunResult({ status: 'idle', message: '' });
   };
 
-  // AI Assistant action handlers
-  const handleGetHint = () => {
-    if (problem.hints.length === 0) return;
-    const currentHint = problem.hints[hintIndex % problem.hints.length];
-    const hintNum = (hintIndex % problem.hints.length) + 1;
-    setHintIndex(prev => prev + 1);
+  const handleGetHint = async () => {
+    if (!problem) return;
 
-    setAiResponses(prev => [
-      ...prev,
-      {
-        type: 'hint',
-        title: `Progressive Hint #${hintNum}`,
-        text: currentHint,
-      },
-    ]);
+    try {
+      const response = await axiosInstance.post('/agent/hint', {
+        problem: problem.description,
+        student_code: code,
+      });
+
+      const hint = response.data.data.hint;
+
+      const hintNum = hintIndex + 1;
+      setHintIndex(prev => prev + 1);
+
+      setAiResponses(prev => [
+        ...prev,
+        {
+          type: 'hint',
+          title: `Progressive Hint #${hintNum}`,
+          text: typeof hint === 'string' ? hint : JSON.stringify(hint, null, 2),
+        },
+      ]);
+    } catch (error) {
+      console.error('AI Hint Error:', error);
+
+      setAiResponses(prev => [
+        ...prev,
+        {
+          type: 'hint',
+          title: 'Hint Generation Error',
+          text:
+            error.response?.data?.message ||
+            'Unable to generate a hint. Please try again.',
+        },
+      ]);
+    }
   };
 
-  const handleGetSteps = () => {
-    const stepsFormatted = problem.steps
-      .map((s, idx) => `${idx + 1}. ${s}`)
-      .join('\n');
-    setAiResponses(prev => [
-      ...prev,
-      {
-        type: 'steps',
-        title: 'Algorithmic Execution Steps',
-        text: stepsFormatted,
-      },
-    ]);
-  };
+  const handleGetSteps = async () => {
+    if (!problem || !code.trim()) return;
 
-  const handleGetFeedback = () => {
-    // Analyze written code
-    let analysis = '';
-    const trimmed = code.trim();
-    if (trimmed.length < 30) {
-      analysis =
-        'Your solution appears incomplete. Consider defining your loop boundaries and allocating any auxiliary data structures (like a hash map or stack).';
-    } else if (
-      trimmed.includes('for') &&
-      trimmed.includes('for') &&
-      !trimmed.includes('seen')
-    ) {
-      analysis =
-        'Notice: You have nested loops! While quadratic O(N²) time works for tiny inputs, it will exceed the 10⁴ constraints. Consider maintaining an auxiliary hash table or pointers to achieve linear O(N) runtime.';
-    } else if (
-      trimmed.includes('seen') ||
-      trimmed.includes('Map') ||
-      trimmed.includes('unordered_map')
-    ) {
-      analysis =
-        'Excellent algorithmic approach! By utilizing an auxiliary hash lookup, each element lookup is O(1) expected time, producing an optimal O(N) overall time complexity with O(N) auxiliary space.';
-    } else {
-      analysis = `Code structure looks clean. Verify handling for edge cases: empty or single-element inputs, negative values, and maximum integer boundaries.`;
+    try {
+      const response = await axiosInstance.post('/agent/steps', {
+        problem: problem.description,
+        code: code,
+      });
+
+      const steps = response.data.data.steps;
+
+      setAiResponses(prev => [
+        ...prev,
+        {
+          type: 'steps',
+          title: 'Algorithmic Execution Steps',
+          text:
+            typeof steps === 'string' ? steps : JSON.stringify(steps, null, 2),
+        },
+      ]);
+    } catch (error) {
+      console.error('AI Steps Error:', error);
+
+      setAiResponses(prev => [
+        ...prev,
+        {
+          type: 'steps',
+          title: 'Steps Generation Error',
+          text:
+            error.response?.data?.message ||
+            'Unable to generate algorithmic steps. Please try again.',
+        },
+      ]);
+    }
+  };
+  const handleGetFeedback = async () => {
+    if (!code.trim()) {
+      return;
     }
 
-    setAiResponses(prev => [
-      ...prev,
-      {
-        type: 'feedback',
-        title: 'AI Code Analysis & Complexity Feedback',
-        text: analysis,
-      },
-    ]);
+    try {
+      const response = await axiosInstance.post('/agent/feedback', {
+        problem: problem.description,
+        code: code,
+      });
+
+      const feedback = response.data.data.feedback;
+
+      setAiResponses(prev => [
+        ...prev,
+        {
+          type: 'feedback',
+          title: 'AI Code Analysis & Complexity Feedback',
+          text:
+            typeof feedback === 'string'
+              ? feedback
+              : JSON.stringify(feedback, null, 2),
+        },
+      ]);
+    } catch (error) {
+      console.error('AI Feedback Error:', error);
+
+      setAiResponses(prev => [
+        ...prev,
+        {
+          type: 'feedback',
+          title: 'Feedback Error',
+          text:
+            error.response?.data?.message ||
+            'Unable to generate feedback. Please try again.',
+        },
+      ]);
+    }
   };
 
   const handleRunCode = () => {
@@ -132,7 +180,7 @@ export const ProblemDetailPage = () => {
     setTimeout(() => {
       const evaluation = evaluateCodeSubmission(code, problem);
       if (evaluation.passed) {
-        markProblemSolved(problem.id);
+        markProblemSolved(problem._id);
         setRunResult({
           status: 'success',
           message: `Submission Accepted! All ${problem.testCases.length} standard and secret edge-case tests passed!`,
@@ -156,11 +204,11 @@ export const ProblemDetailPage = () => {
     }, 500);
   };
 
-  const isSolved = solvedProblemIds.includes(problem.id);
+  const isSolved = solvedProblemIds.includes(problem?._id);
   const badgeVariant =
-    problem.difficulty === 'Easy'
+    problem?.difficulty === 'Easy'
       ? 'easy'
-      : problem.difficulty === 'Medium'
+      : problem?.difficulty === 'Medium'
         ? 'medium'
         : 'hard';
 
@@ -225,18 +273,18 @@ export const ProblemDetailPage = () => {
               }}
             >
               <h1 id="prob-title" style={{ marginBottom: 0 }}>
-                {problem.title}
+                {problem?.title}
               </h1>
               <div className="problem-badges-bar" style={{ marginBottom: 0 }}>
-                <Badge variant={badgeVariant}>{problem.difficulty}</Badge>
-                <Badge variant="neutral">{problem.category}</Badge>
+                <Badge variant={badgeVariant}>{problem?.difficulty}</Badge>
+                <Badge variant="neutral">{problem?.category}</Badge>
               </div>
             </div>
 
-            <div className="problem-text">{problem.description}</div>
+            <div className="problem-text">{problem?.description}</div>
 
             {/* Examples */}
-            {problem.examples.map((ex, i) => (
+            {/* {problem.examples.map((ex, i) => (
               <div key={i} className="example-box">
                 <div className="example-title">Example {i + 1}:</div>
                 <div>
@@ -251,10 +299,10 @@ export const ProblemDetailPage = () => {
                   </div>
                 )}
               </div>
-            ))}
+            ))} */}
 
             {/* Constraints */}
-            <div style={{ marginTop: '16px' }}>
+            {/* <div style={{ marginTop: '16px' }}>
               <div
                 style={{
                   fontWeight: 600,
@@ -266,13 +314,13 @@ export const ProblemDetailPage = () => {
                 Constraints:
               </div>
               <ul className="constraints-list">
-                {problem.constraints.map((c, i) => (
+                {problem?.constraints.map((c, i) => (
                   <li key={i}>
                     <code>{c}</code>
                   </li>
                 ))}
               </ul>
-            </div>
+            </div> */}
           </section>
 
           {/* Code Editor */}

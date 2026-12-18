@@ -8,8 +8,8 @@ export const LessonPage = () => {
   const navigate = useNavigate();
   const { topics, completedLessonIds, markLessonComplete } = useApp();
 
-  const topic = topics.find(t => t.id === topicId);
-  const lesson = topic?.lessons.find(l => l.id === lessonId);
+  const topic = topics.find(t => t._id === topicId);
+  const lesson = topic?.lessons.find(l => l._id === lessonId);
 
   if (!topic || !lesson) {
     return (
@@ -28,12 +28,12 @@ export const LessonPage = () => {
     );
   }
 
-  const isCompleted = completedLessonIds.includes(lesson.id);
-  const currentIdx = topic.lessons.findIndex(l => l.id === lesson.id);
+  const isCompleted = completedLessonIds.includes(lesson._id);
+  const currentIdx = topic.lessons.findIndex(l => l._id === lesson._id);
   const nextLesson = topic.lessons[currentIdx + 1];
 
   const handleMarkComplete = () => {
-    markLessonComplete(lesson.id);
+    markLessonComplete(lesson._id);
   };
 
   return (
@@ -42,7 +42,7 @@ export const LessonPage = () => {
       <div className="lesson-breadcrumb">
         <Link to="/topics">Topics</Link>
         <span>/</span>
-        <Link to={`/topics/${topic.id}`}>{topic.title}</Link>
+        <Link to={`/topics/${topic._id}`}>{topic.title}</Link>
         <span>/</span>
         <span style={{ color: '#0F172A', fontWeight: 600 }}>
           Lesson {currentIdx + 1}
@@ -63,10 +63,7 @@ export const LessonPage = () => {
         </header>
 
         <div className="lesson-body">
-          {lesson.content.map((paragraph, i) => (
-            <p key={i}>{paragraph}</p>
-          ))}
-
+          <p>{lesson?.content}</p>
           {lesson.codeSample && (
             <div style={{ marginTop: '12px' }}>
               <div
@@ -100,7 +97,7 @@ export const LessonPage = () => {
         {/* Footer actions */}
         <div className="lesson-footer-actions">
           <div>
-            <Link to={`/topics/${topic.id}`}>
+            <Link to={`/topics/${topic._id}`}>
               <Button variant="outline" size="sm">
                 ← Back to Topic
               </Button>
@@ -119,8 +116,8 @@ export const LessonPage = () => {
               <Button
                 variant="outline"
                 onClick={() => {
-                  markLessonComplete(lesson.id);
-                  navigate(`/topics/${topic.id}/lessons/${nextLesson.id}`);
+                  markLessonComplete(lesson._id);
+                  navigate(`/topics/${topic._id}/lessons/${nextLesson._id}`);
                 }}
               >
                 Next Lesson →

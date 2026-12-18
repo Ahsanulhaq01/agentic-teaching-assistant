@@ -20,8 +20,8 @@ import {
 const router = Router();
 
 router.route('/explain').post(validateRequest(explainSchema), getExplanation);
-router.route('/hint').post(protect, validateRequest(hintSchema), getHint);
-router.route('/steps').post(protect, validateRequest(stepsSchema), getSteps);
+router.route('/hint').post(validateRequest(hintSchema), getHint);
+router.route('/steps').post(validateRequest(stepsSchema), getSteps);
 router.route('/feedback').post(protect, validateRequest(feedbackSchema), getFeedback);
 router.route('/chat').post(protect, validateRequest(chatSchema), getChat);
 

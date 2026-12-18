@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { Button } from '../components/common/Button';
+import { toast } from 'react-toastify';
+import axiosInstance from '../api/axiosInstances';
 
 export const LoginPage = () => {
   const navigate = useNavigate();
@@ -10,7 +12,7 @@ export const LoginPage = () => {
   const [password, setPassword] = useState('password123');
   const [error, setError] = useState('');
 
-  const handleSubmit = e => {
+  const handleSubmit = async e => {
     e.preventDefault();
     if (!email || !password) {
       setError('Please enter both email and password.');
@@ -27,6 +29,17 @@ export const LoginPage = () => {
       joinedDate: 'October 2026',
     });
     navigate('/dashboard');
+
+    try {
+      const response = await axiosInstance.post(`/auth/login`, {
+        email,
+        password,
+      });
+
+      toast.success(response.data.message);
+    } catch (error) {
+      toast.error(error?.message);
+    }
   };
 
   return (

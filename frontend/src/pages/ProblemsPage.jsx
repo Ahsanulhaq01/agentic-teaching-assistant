@@ -119,7 +119,7 @@ export const ProblemsPage = () => {
               </tr>
             ) : (
               filtered.map(problem => {
-                const isSolved = solvedProblemIds.includes(problem.id);
+                const isSolved = solvedProblemIds.includes(problem._id);
                 const badgeVariant =
                   problem.difficulty === 'Easy'
                     ? 'easy'
@@ -128,7 +128,7 @@ export const ProblemsPage = () => {
                       : 'hard';
 
                 return (
-                  <tr key={problem.id}>
+                  <tr key={problem._id}>
                     <td>
                       {isSolved ? (
                         <span
@@ -149,7 +149,7 @@ export const ProblemsPage = () => {
                     </td>
                     <td>
                       <Link
-                        to={`/problems/${problem.id}`}
+                        to={`/problems/${problem._id}`}
                         style={{
                           fontWeight: 600,
                           color: '#0F172A',
@@ -174,7 +174,7 @@ export const ProblemsPage = () => {
                       <Badge variant={badgeVariant}>{problem.difficulty}</Badge>
                     </td>
                     <td style={{ textAlign: 'right' }}>
-                      <Link to={`/problems/${problem.id}`}>
+                      <Link to={`/problems/${problem._id}`}>
                         <Button
                           variant={isSolved ? 'outline' : 'primary'}
                           size="sm"

@@ -89,7 +89,7 @@ export const AdminProblemsPage = () => {
                     : 'hard';
 
               return (
-                <tr key={prob.id}>
+                <tr key={prob._id}>
                   <td>
                     <div style={{ fontWeight: 600, color: '#0F172A' }}>
                       {prob.title}
@@ -115,7 +115,7 @@ export const AdminProblemsPage = () => {
                     <Button
                       variant="danger"
                       size="sm"
-                      onClick={() => deleteProblem(prob.id)}
+                      onClick={() => deleteProblem(prob._id)}
                       title="Delete this problem"
                     >
                       Delete

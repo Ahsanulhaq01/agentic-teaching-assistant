@@ -1,7 +1,10 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { toast } from 'react-toastify';
 import { useApp } from '../context/AppContext';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '../components/common/Button';
+import axiosInstance from '../api/axiosInstances';
 
 export const RegisterPage = () => {
   const navigate = useNavigate();
@@ -12,7 +15,7 @@ export const RegisterPage = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
 
-  const handleSubmit = e => {
+  const handleSubmit = async e => {
     e.preventDefault();
     if (!fullName || !email || !password || !confirmPassword) {
       setError('Please fill out all fields.');
@@ -22,8 +25,8 @@ export const RegisterPage = () => {
       setError('Passwords do not match.');
       return;
     }
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters.');
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters.');
       return;
     }
 
@@ -34,6 +37,19 @@ export const RegisterPage = () => {
       joinedDate: 'October 2026',
     });
     navigate('/dashboard');
+
+    try {
+      const response = await axiosInstance.post(`/auth/register`, {
+        name: fullName,
+        email,
+        password: password,
+      });
+
+      toast.success(response?.data?.message);
+    } catch (error) {
+      toast.error(`Getting error while registering ${error}`);
+      console.log(error);
+    }
   };
 
   return (
