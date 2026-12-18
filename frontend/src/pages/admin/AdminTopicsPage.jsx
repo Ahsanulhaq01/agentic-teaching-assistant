@@ -18,7 +18,7 @@ export const AdminTopicsPage = () => {
           ? lesson.topicId?._id
           : lesson.topicId;
 
-      return String(lessonTopicId) === String(topic._id || topic.id);
+      return String(lessonTopicId) === String(topic._id);
     }).length;
   };
   const handleCreateTopic = e => {
@@ -115,7 +115,7 @@ export const AdminTopicsPage = () => {
                   <Button
                     variant="danger"
                     size="sm"
-                    onClick={() => deleteTopic(topic._id || topic.id)}
+                    onClick={() => deleteTopic(topic._id)}
                     title="Delete this topic"
                   >
                     Delete
