@@ -26,6 +26,17 @@ const problemSchema = new mongoose.Schema(
       ref: 'Topic',
       required: true,
     },
+    testCases: [
+      {
+        input: {
+          type: String,
+          required: true,
+        },
+        expectedOutput: {
+          type: String,
+        },
+      },
+    ],
   },
   { timestamps: true },
 );

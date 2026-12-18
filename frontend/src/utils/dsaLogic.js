@@ -32,7 +32,7 @@ export function filterProblems(problems, filters) {
 export function getTopicProgress(topic, completedLessonIds) {
   if (!topic.lessons || topic.lessons.length === 0) return 0;
   const completedCount = topic.lessons.filter(l =>
-    completedLessonIds.includes(l.id)
+    completedLessonIds.includes(l._id)
   ).length;
   return calculatePercentage(completedCount, topic.lessons.length);
 }
@@ -40,13 +40,13 @@ export function getTopicProgress(topic, completedLessonIds) {
 export function getNextRecommendedLesson(topics, completedLessonIds) {
   for (const topic of topics) {
     const uncompleted = topic.lessons?.find(
-      l => !completedLessonIds.includes(l.id)
+      l => !completedLessonIds.includes(l._id)
     );
     if (uncompleted) {
       return {
         topic,
         lessonTitle: uncompleted.title,
-        lessonId: uncompleted.id,
+        lessonId: uncompleted._id,
       };
     }
   }
