@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Editor from '@monaco-editor/react';
 import { useParams, Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { Badge } from '../components/common/Badge';
@@ -13,7 +14,7 @@ export const ProblemDetailPage = () => {
   const problem = problems.find(p => p._id === problemId) || problems[0];
 
   const [language, setLanguage] = useState('python');
-  const [code, setCode] = useState(problem?.starterCode);
+  const [code, setCode] = useState(problem?.starterCode.python || '');
   const [hintIndex, setHintIndex] = useState(0);
   const [aiResponses, setAiResponses] = useState([
     {
@@ -24,6 +25,7 @@ export const ProblemDetailPage = () => {
   ]);
 
   const [runResult, setRunResult] = useState({ status: 'idle', message: '' });
+  const [input, setInput] = useState('');
 
   // Update starter code when language changes
   const handleLanguageChange = newLang => {
@@ -149,27 +151,56 @@ export const ProblemDetailPage = () => {
     }
   };
 
-  const handleRunCode = () => {
+  const handleRunCode = async () => {
+    if (!code?.trim()) {
+      setRunResult({
+        status: 'error',
+        message: 'Please write some code before executing.',
+        output: '',
+        error: '',
+      });
+      return;
+    }
+
     setRunResult({
       status: 'running',
-      message: 'Compiling and executing test cases...',
+      message: 'Executing...',
+      output: '',
+      error: '',
     });
-    setTimeout(() => {
-      const evaluation = evaluateCodeSubmission(code, problem);
-      if (evaluation.passed) {
-        setRunResult({
-          status: 'success',
-          message: evaluation.message,
-          runtimeMs: evaluation.executionTimeMs,
-        });
-      } else {
-        setRunResult({
-          status: 'error',
-          message: evaluation.message,
-          runtimeMs: evaluation.executionTimeMs,
-        });
-      }
-    }, 400);
+
+    try {
+      const response = await axiosInstance.post('/submissions/execute', {
+        language,
+        code,
+        input,
+      });
+
+      const result = response.data.data;
+
+      setRunResult({
+        status: result.status,
+        message: result.message,
+        output: result.output,
+        error: result.error,
+        exitCode: result.exitCode,
+      });
+    } catch (error) {
+      console.error('Code execution error:', error);
+
+      // Prefer the message returned by the backend.
+      const backendData = error.response?.data;
+
+      setRunResult({
+        status: 'error',
+        message:
+          backendData?.data?.message ||
+          backendData?.message ||
+          'Execution service unavailable.',
+        output: backendData?.data?.output || '',
+        error: backendData?.data?.error || '',
+      });
+    }
   };
 
   const handleSubmitCode = () => {
@@ -342,8 +373,7 @@ export const ProblemDetailPage = () => {
                   onChange={e => handleLanguageChange(e.target.value)}
                 >
                   <option value="python">Python 3</option>
-                  <option value="javascript">JavaScript (Node.js)</option>
-                  <option value="cpp">C++ 20</option>
+                  <option value="cpp">C++ 17</option>
                 </select>
               </div>
 
@@ -362,13 +392,55 @@ export const ProblemDetailPage = () => {
               </div>
             </div>
 
-            <textarea
-              className="editor-textarea"
-              value={code}
-              onChange={e => setCode(e.target.value)}
-              spellCheck={false}
-              aria-label="Code solution input"
-            />
+            <div className="monaco-editor-wrapper">
+              <Editor
+                height="500px"
+                language={language === 'cpp' ? 'cpp' : 'python'}
+                theme="vs-dark"
+                value={code || ''}
+                onChange={value => setCode(value ?? '')}
+                options={{
+                  automaticLayout: true,
+
+                  // Editor appearance
+                  fontSize: 14,
+                  fontFamily: 'Fira Code, Consolas, monospace',
+                  lineNumbers: 'on',
+                  minimap: {
+                    enabled: false,
+                  },
+                  scrollBeyondLastLine: false,
+                  wordWrap: 'on',
+
+                  // Indentation
+                  tabSize: 4,
+                  insertSpaces: true,
+                  detectIndentation: false,
+                  autoIndent: 'full',
+
+                  // Coding assistance
+                  formatOnPaste: true,
+                  formatOnType: true,
+                  autoClosingBrackets: 'always',
+                  autoClosingQuotes: 'always',
+                  autoSurround: 'languageDefined',
+                  bracketPairColorization: {
+                    enabled: true,
+                  },
+
+                  // Editor behavior
+                  suggestOnTriggerCharacters: true,
+                  quickSuggestions: true,
+                  folding: true,
+                  cursorBlinking: 'smooth',
+                  smoothScrolling: true,
+                  padding: {
+                    top: 12,
+                    bottom: 12,
+                  },
+                }}
+              />
+            </div>
 
             <div className="editor-actions-bar">
               <Button
@@ -403,42 +475,30 @@ export const ProblemDetailPage = () => {
               className={`execution-result ${
                 runResult.status === 'success'
                   ? 'success'
-                  : runResult.status === 'error'
-                    ? 'error'
-                    : ''
+                  : runResult.status === 'running'
+                    ? ''
+                    : 'error'
               }`}
-              style={{
-                backgroundColor:
-                  runResult.status === 'running' ? '#F1F5F9' : undefined,
-                color: runResult.status === 'running' ? '#475569' : undefined,
-              }}
             >
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  fontWeight: 600,
-                }}
-              >
-                <span>
+              <div className="execution-result-header">
+                <strong>
                   {runResult.status === 'running'
-                    ? 'Executing Tests...'
+                    ? 'Executing...'
                     : runResult.status === 'success'
-                      ? 'Execution Passed'
-                      : 'Execution Feedback'}
-                </span>
-                {runResult.runtimeMs && (
-                  <span
-                    style={{
-                      fontSize: '0.8rem',
-                      fontVariantNumeric: 'tabular-nums',
-                    }}
-                  >
-                    Runtime: {runResult.runtimeMs} ms
-                  </span>
-                )}
+                      ? 'Success'
+                      : 'Execution Failed'}
+                </strong>
               </div>
-              <div style={{ whiteSpace: 'pre-line' }}>{runResult.message}</div>
+
+              {runResult.message && <p>{runResult.message}</p>}
+
+              {runResult.output && (
+                <pre className="execution-output">{runResult.output}</pre>
+              )}
+
+              {runResult.error && (
+                <pre className="execution-error">{runResult.error}</pre>
+              )}
             </div>
           )}
         </div>

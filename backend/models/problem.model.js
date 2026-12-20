@@ -19,7 +19,14 @@ const problemSchema = new mongoose.Schema(
       enum: ['Programming', 'DSA'],
     },
     starterCode: {
-      type: String,
+      python: {
+        type: String,
+        // required: true,
+      },
+      cpp: {
+        type: String,
+        // required: true,
+      },
     },
     topicId: {
       type: mongoose.Schema.Types.ObjectId,
