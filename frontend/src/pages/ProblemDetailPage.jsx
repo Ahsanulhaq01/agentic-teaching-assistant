@@ -155,7 +155,7 @@ export const ProblemDetailPage = () => {
     if (!code?.trim()) {
       setRunResult({
         status: 'error',
-        message: 'Please write some code before executing.',
+        message: 'Please write some code first.',
         output: '',
         error: '',
       });
@@ -164,7 +164,7 @@ export const ProblemDetailPage = () => {
 
     setRunResult({
       status: 'running',
-      message: 'Executing...',
+      message: 'Running your code...',
       output: '',
       error: '',
     });
@@ -180,23 +180,17 @@ export const ProblemDetailPage = () => {
 
       setRunResult({
         status: result.status,
-        message: result.message,
-        output: result.output,
-        error: result.error,
+        message: result.message || '',
+        output: result.output || '',
+        error: result.error || '',
         exitCode: result.exitCode,
       });
     } catch (error) {
-      console.error('Code execution error:', error);
-
-      // Prefer the message returned by the backend.
       const backendData = error.response?.data;
 
       setRunResult({
         status: 'error',
-        message:
-          backendData?.data?.message ||
-          backendData?.message ||
-          'Execution service unavailable.',
+        message: backendData?.message || 'Execution service unavailable.',
         output: backendData?.data?.output || '',
         error: backendData?.data?.error || '',
       });
@@ -442,6 +436,75 @@ export const ProblemDetailPage = () => {
               />
             </div>
 
+            {/* Code Execution Console */}
+            <div className="code-console">
+              <div className="console-header">
+                <div>
+                  <h3>Code Console</h3>
+                  <p>Provide custom input and see your program output.</p>
+                </div>
+
+                <span className={`console-status ${runResult.status}`}>
+                  {runResult.status === 'running'
+                    ? 'Running'
+                    : runResult.status === 'success'
+                      ? 'Completed'
+                      : runResult.status === 'error'
+                        ? 'Error'
+                        : 'Ready'}
+                </span>
+              </div>
+
+              <div className="console-grid">
+                {/* Input */}
+                <div className="console-panel">
+                  <label htmlFor="program-input">
+                    <span>⌨ Input</span>
+                    <span className="console-hint">stdin</span>
+                  </label>
+
+                  <textarea
+                    id="program-input"
+                    value={input}
+                    onChange={e => setInput(e.target.value)}
+                    placeholder="Enter your input here...
+
+Example:
+5
+10 20 30 40 50"
+                    spellCheck="false"
+                  />
+                </div>
+
+                {/* Output */}
+                <div className="console-panel">
+                  <label>
+                    <span>▸ Output</span>
+                    <span className="console-hint">stdout</span>
+                  </label>
+
+                  <pre className="console-output">
+                    {runResult.status === 'running'
+                      ? 'Executing your program...'
+                      : runResult.output ||
+                        'Your program output will appear here.'}
+                  </pre>
+                </div>
+              </div>
+
+              {/* Error message */}
+              {runResult.error && (
+                <div className="console-error">
+                  <strong>Runtime Error</strong>
+                  <pre>{runResult.error}</pre>
+                </div>
+              )}
+
+              {runResult.message && runResult.status !== 'idle' && (
+                <p className="console-message">{runResult.message}</p>
+              )}
+            </div>
+
             <div className="editor-actions-bar">
               <Button
                 variant="outline"
@@ -454,7 +517,7 @@ export const ProblemDetailPage = () => {
                   borderColor: '#475569',
                 }}
               >
-                Run Tests
+                Run Code
               </Button>
               <Button
                 variant="primary"

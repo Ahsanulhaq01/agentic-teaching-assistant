@@ -161,29 +161,9 @@ def execute_code():
 
     language = data.get("language")
     code = data.get("code")
-
     input_data = data.get("input", "")
 
-    if not isinstance(input_data, str):
-        return jsonify({
-            "success": False,
-            "error": "Input must be a string"
-        }), 400
-
-    if language == "python":
-        result = run_python(code, input_data)
-
-    elif language in ("cpp", "c++"):
-        result = run_cpp(code, input_data)
-
-    else:
-        return jsonify({
-            "success": False,
-            "error": "Unsupported programming language"
-        }), 400
-
-    return jsonify(result), 200
-
+    # Validate code
     if not isinstance(code, str) or not code.strip():
         return jsonify({
             "success": False,
@@ -196,14 +176,32 @@ def execute_code():
             "message": "Code exceeds the 50 KB limit."
         }), 413
 
+    # Validate input
+    if not isinstance(input_data, str):
+        return jsonify({
+            "success": False,
+            "message": "Input must be a string."
+        }), 400
+
     try:
-        result = run_python(code)
+        if language == "python":
+            result = run_python(code, input_data)
+
+        elif language in ("cpp", "c++"):
+            result = run_cpp(code, input_data)
+
+        else:
+            return jsonify({
+                "success": False,
+                "message": "Unsupported programming language."
+            }), 400
+
         return jsonify(result), 200
 
     except docker.errors.ImageNotFound:
         return jsonify({
             "success": False,
-            "message": "Python execution image not found. Pull python:3.12-slim first."
+            "message": "Execution image not found. Please check the Docker image."
         }), 500
 
     except docker.errors.DockerException:
@@ -213,7 +211,6 @@ def execute_code():
             "success": False,
             "message": "Docker execution failed."
         }), 503
-
 
 def run_cpp(code , input_data = ""):
     container = None

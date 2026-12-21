@@ -1668,3 +1668,141 @@ select {
   border-radius: 8px;
   background: #1e1e1e;
 }
+
+/* Code Execution Console */
+.code-console {
+  margin-top: 18px;
+  padding: 18px;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  background: #0f172a;
+  color: #e2e8f0;
+}
+
+.console-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.console-header h3 {
+  margin: 0;
+  font-size: 1rem;
+  color: #f8fafc;
+}
+
+.console-header p {
+  margin: 5px 0 0;
+  font-size: 0.8rem;
+  color: #94a3b8;
+}
+
+.console-status {
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  background: #334155;
+  color: #cbd5e1;
+}
+
+.console-status.success {
+  background: #064e3b;
+  color: #6ee7b7;
+}
+
+.console-status.error {
+  background: #7f1d1d;
+  color: #fca5a5;
+}
+
+.console-status.running {
+  background: #1e3a8a;
+  color: #93c5fd;
+}
+
+.console-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.console-panel {
+  min-width: 0;
+}
+
+.console-panel label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #cbd5e1;
+}
+
+.console-hint {
+  color: #64748b;
+  font-size: 0.75rem;
+}
+
+.console-panel textarea,
+.console-output {
+  box-sizing: border-box;
+  width: 100%;
+  height: 150px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid #334155;
+  border-radius: 7px;
+  background: #020617;
+  color: #e2e8f0;
+  font-family: 'Fira Code', Consolas, monospace;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  resize: vertical;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.console-panel textarea {
+  outline: none;
+}
+
+.console-panel textarea:focus {
+  border-color: #3b82f6;
+}
+
+.console-panel textarea::placeholder {
+  color: #64748b;
+}
+
+.console-output {
+  overflow: auto;
+}
+
+.console-error {
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px solid #7f1d1d;
+  border-radius: 7px;
+  background: #450a0a;
+  color: #fca5a5;
+}
+
+.console-error pre {
+  margin-bottom: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.console-message {
+  margin: 12px 0 0;
+  font-size: 0.8rem;
+  color: #94a3b8;
+}
+
+@media (max-width: 650px) {
+  .console-grid {
+    grid-template-columns: 1fr;
+  }
+}
