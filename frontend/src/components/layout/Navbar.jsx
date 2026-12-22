@@ -65,10 +65,10 @@ export const Navbar = () => {
             title="Click to toggle between Student and Admin perspective"
             style={{ cursor: 'pointer' }}
           >
-            <span className="user-avatar">{user.name.charAt(0)}</span>
-            <span>{user.name}</span>
+            <span className="user-avatar">{user?.name?.charAt(0)}</span>
+            <span>{user?.name}</span>
             <span style={{ fontSize: '0.75rem', opacity: 0.7 }}>
-              ({user.role === 'admin' ? 'Admin' : 'Student'})
+              ({user?.role === 'admin' ? 'Admin' : 'Student'})
             </span>
           </button>
 
