@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { Button } from '../components/common/Button';
 import { toast } from 'react-toastify';
+import { setAccessToken } from '../api/axiosInstances';
 import axiosInstance from '../api/axiosInstances';
 
 export const LoginPage = () => {
@@ -14,31 +15,37 @@ export const LoginPage = () => {
 
   const handleSubmit = async e => {
     e.preventDefault();
+
     if (!email || !password) {
       setError('Please enter both email and password.');
       return;
     }
-    // Update user state
-    setUser({
-      name: email
-        .split('@')[0]
-        .replace('.', ' ')
-        .replace(/\b\w/g, c => c.toUpperCase()),
-      email,
-      role: 'student',
-      joinedDate: 'October 2026',
-    });
-    navigate('/dashboard');
 
     try {
-      const response = await axiosInstance.post(`/auth/login`, {
+      const response = await axiosInstance.post('/auth/login', {
         email,
         password,
       });
 
+      // Extract data from backend response
+      const { accessToken, user } = response.data.data;
+
+      // Save access token in Axios
+      setAccessToken(accessToken);
+
+      // Update authenticated user
+      setUser(user);
+
       toast.success(response.data.message);
+
+      // Navigate only after successful login
+      navigate('/dashboard');
     } catch (error) {
-      toast.error(error?.message);
+      console.error('Login Error:', error);
+
+      toast.error(
+        error.response?.data?.message || 'Login failed. Please try again.'
+      );
     }
   };
 

@@ -102,10 +102,10 @@ const loginUser = asyncHandler(async (req, res) => {
     return res.status(401).json(new ApiResponse(401, null, 'Invalid credentials'));
   }
 
-  const tokens = await createSession(user);
+  const accessToken = await createSession(user);
   const loggedInUser = await User.findById(user._id).select('-password');
 
-  return sendAuthResponse(res, loggedInUser, tokens, 200, 'User successfully logged in');
+  return sendAuthResponse(res, loggedInUser, accessToken, 200, 'User successfully logged in');
 });
 
 const refreshAccessToken = asyncHandler(async (req, res) => {

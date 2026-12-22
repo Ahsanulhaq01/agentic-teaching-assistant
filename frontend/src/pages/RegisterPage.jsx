@@ -4,6 +4,7 @@ import { toast } from 'react-toastify';
 import { useApp } from '../context/AppContext';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../components/common/Button';
+import { setAccessToken } from '../api/axiosInstances';
 import axiosInstance from '../api/axiosInstances';
 
 export const RegisterPage = () => {
@@ -17,38 +18,50 @@ export const RegisterPage = () => {
 
   const handleSubmit = async e => {
     e.preventDefault();
+    setError('');
+
     if (!fullName || !email || !password || !confirmPassword) {
       setError('Please fill out all fields.');
       return;
     }
+
     if (password !== confirmPassword) {
       setError('Passwords do not match.');
       return;
     }
+
     if (password.length < 8) {
       setError('Password must be at least 8 characters.');
       return;
     }
 
-    setUser({
-      name: fullName,
-      email,
-      role: 'student',
-      joinedDate: 'October 2026',
-    });
-    navigate('/dashboard');
-
     try {
-      const response = await axiosInstance.post(`/auth/register`, {
+      const response = await axiosInstance.post('/auth/register', {
         name: fullName,
         email,
-        password: password,
+        password,
       });
 
-      toast.success(response?.data?.message);
+      // Extract user and access token from backend response
+      const { user, accessToken } = response.data.data;
+
+      // Store access token in Axios
+      setAccessToken(accessToken);
+
+      // Update authenticated user
+      setUser(user);
+
+      toast.success(response.data.message);
+
+      // Navigate after successful registration
+      navigate('/dashboard');
     } catch (error) {
-      toast.error(`Getting error while registering ${error}`);
-      console.log(error);
+      console.error('Registration Error:', error);
+
+      toast.error(
+        error.response?.data?.message ||
+          'Registration failed. Please try again.'
+      );
     }
   };
 
