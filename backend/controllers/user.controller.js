@@ -1,11 +1,14 @@
-import User from '../models/user.model.js';
-import Session from '../models/session.model.js';
+import { OAuth2Client } from 'google-auth-library';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
+import User from '../models/user.model.js';
+import Session from '../models/session.model.js';
 
 import { asyncHandler } from '../utils/asynchandler.js';
 import { ApiResponse } from '../utils/apiResponse.js';
+
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 const ACCESS_TOKEN_EXPIRY = '15m';
 const REFRESH_TOKEN_EXPIRY_DAYS = 7;
@@ -180,4 +183,65 @@ const getUser = asyncHandler(async (req, res) => {
   return res.status(200).json(new ApiResponse(200, user, 'User successfully fetched'));
 });
 
-export { registerUser, loginUser, refreshAccessToken, logoutUser, getUser };
+const googleAuth = asyncHandler(async (req, res) => {
+  const { credential } = req.body;
+
+  if (!credential) {
+    return res.status(400).json(new ApiResponse(400, null, 'Google credential is required'));
+  }
+
+  // Verify Google ID token
+  const ticket = await googleClient.verifyIdToken({
+    idToken: credential,
+    audience: process.env.GOOGLE_CLIENT_ID,
+  });
+
+  const payload = ticket.getPayload();
+
+  const { sub: googleId, name, email, email_verified } = payload;
+
+  if (!email || !email_verified) {
+    return res.status(401).json(new ApiResponse(401, null, 'Google email is not verified'));
+  }
+
+  // Check whether Google account already exists
+  let user = await User.findOne({ googleId });
+
+  if (!user) {
+    // Check whether email already exists
+    user = await User.findOne({ email });
+
+    if (user) {
+      // Link Google account only when the existing email is verified.
+      // Google ID token has already been verified above.
+      if (!user.emailVerified) {
+        return res
+          .status(409)
+          .json(
+            new ApiResponse(409, null, 'Please verify your existing account before linking Google'),
+          );
+      }
+
+      user.googleId = googleId;
+      await user.save();
+    } else {
+      // Create a new Google user
+      user = await User.create({
+        name,
+        email,
+        googleId,
+        authProvider: 'google',
+        emailVerified: true,
+      });
+    }
+  }
+
+  // Create session using existing authentication system
+  const tokens = await createSession(user);
+
+  const loggedInUser = await User.findById(user._id).select('-password');
+
+  return sendAuthResponse(res, loggedInUser, tokens, 200, 'Google authentication successful');
+});
+
+export { registerUser, loginUser, refreshAccessToken, logoutUser, getUser, googleAuth };

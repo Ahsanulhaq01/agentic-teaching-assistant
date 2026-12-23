@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { googleAuth } from '../controllers/user.controller.js';
 
 import {
   loginUser,
@@ -20,6 +21,7 @@ router.route('/login').post(validateRequest(loginSchema), loginUser);
 
 router.route('/refresh').post(refreshAccessToken);
 router.route('/logout').post(logoutUser);
+router.route('/google').post(googleAuth);
 
 router.route('/me').get(protect, getUser);
 export default router;

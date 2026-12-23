@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { GoogleLogin } from '@react-oauth/google';
 import { useApp } from '../context/AppContext';
 import { Button } from '../components/common/Button';
 import { toast } from 'react-toastify';
@@ -48,6 +49,25 @@ export const LoginPage = () => {
       );
     }
   };
+  const handleGoogleSuccess = async credentialResponse => {
+    try {
+      const response = await axiosInstance.post('/auth/google', {
+        credential: credentialResponse.credential,
+      });
+
+      const { user, accessToken } = response.data.data;
+
+      setAccessToken(accessToken);
+      setUser(user);
+
+      toast.success('Google login successful!');
+      navigate('/dashboard');
+    } catch (error) {
+      console.error('Google Login Error:', error);
+
+      toast.error(error.response?.data?.message || 'Google login failed.');
+    }
+  };
 
   return (
     <div className="auth-wrapper">
@@ -76,6 +96,15 @@ export const LoginPage = () => {
         )}
 
         <form onSubmit={handleSubmit}>
+          <GoogleLogin
+            onSuccess={handleGoogleSuccess}
+            onError={() => toast.error('Google login failed.')}
+            theme="outline"
+            size="large"
+            text="continue_with"
+            shape="rectangular"
+            width="100%"
+          />
           <div className="form-group">
             <label className="form-label" htmlFor="email">
               Email Address

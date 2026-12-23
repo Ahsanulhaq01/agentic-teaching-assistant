@@ -4,6 +4,7 @@ import { toast } from 'react-toastify';
 import { useApp } from '../context/AppContext';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../components/common/Button';
+import { GoogleLogin } from '@react-oauth/google';
 import { setAccessToken } from '../api/axiosInstances';
 import axiosInstance from '../api/axiosInstances';
 
@@ -65,6 +66,38 @@ export const RegisterPage = () => {
     }
   };
 
+  const handleGoogleSuccess = async credentialResponse => {
+    try {
+      if (!credentialResponse.credential) {
+        throw new Error('Google did not provide an ID token.');
+      }
+
+      const response = await axiosInstance.post('/auth/google', {
+        credential: credentialResponse.credential,
+      });
+
+      const { user, accessToken } = response.data.data;
+
+      // Save access token for protected API requests
+      setAccessToken(accessToken);
+
+      // Update application user
+      setUser(user);
+
+      toast.success(response.data.message);
+
+      navigate('/dashboard');
+    } catch (error) {
+      console.error('Google Authentication Error:', error);
+
+      toast.error(
+        error.response?.data?.message ||
+          error.message ||
+          'Google authentication failed.'
+      );
+    }
+  };
+
   return (
     <div className="auth-wrapper">
       <div className="auth-card">
@@ -90,6 +123,32 @@ export const RegisterPage = () => {
         )}
 
         <form onSubmit={handleSubmit}>
+          <div style={{ marginBottom: '20px' }}>
+            <GoogleLogin
+              onSuccess={handleGoogleSuccess}
+              onError={() => {
+                toast.error('Google Sign-In failed. Please try again.');
+              }}
+              theme="outline"
+              size="large"
+              text="continue_with"
+              shape="rectangular"
+              width="100%"
+            />
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '12px',
+              marginBottom: '20px',
+            }}
+          >
+            <div style={{ flex: 1, height: '1px', background: '#ddd' }} />
+            <span style={{ color: '#777', fontSize: '13px' }}>OR</span>
+            <div style={{ flex: 1, height: '1px', background: '#ddd' }} />
+          </div>
           <div className="form-group">
             <label className="form-label" htmlFor="fullName">
               Full Name
