@@ -5,6 +5,7 @@ import { Layout } from './components/layout/Layout';
 import { AdminLayout } from './components/layout/AdminLayout';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import ProtectedRoute from './components/auth/ProtectedRoute';
 
 // Pages
 import { LandingPage } from './pages/LandingPage';
@@ -38,35 +39,44 @@ export default function App() {
           pauseOnHover
           theme="dark"
         />
+
         <Routes>
-          {/* Main App Routes with Standard Navbar & Footer */}
+          {/* Public routes */}
           <Route element={<Layout />}>
-            <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
-            <Route path="/dashboard" element={<DashboardPage />} />
-            <Route path="/topics" element={<TopicsPage />} />
-            <Route path="/topics/:topicId" element={<TopicDetailPage />} />
-            <Route
-              path="/topics/:topicId/lessons/:lessonId"
-              element={<LessonPage />}
-            />
-            <Route path="/problems" element={<ProblemsPage />} />
-            <Route
-              path="/problems/:problemId"
-              element={<ProblemDetailPage />}
-            />
-            <Route path="/chat" element={<ChatPage />} />
           </Route>
 
-          {/* Admin Routes with Sidebar Layout */}
-          <Route path="/admin" element={<AdminLayout />}>
-            <Route index element={<AdminOverviewPage />} />
-            <Route path="topics" element={<AdminTopicsPage />} />
-            <Route path="problems" element={<AdminProblemsPage />} />
+          {/* Protected user routes */}
+          <Route element={<ProtectedRoute />}>
+            <Route element={<Layout />}>
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/topics" element={<TopicsPage />} />
+              <Route path="/topics/:topicId" element={<TopicDetailPage />} />
+              <Route
+                path="/topics/:topicId/lessons/:lessonId"
+                element={<LessonPage />}
+              />
+              <Route path="/problems" element={<ProblemsPage />} />
+              <Route
+                path="/problems/:problemId"
+                element={<ProblemDetailPage />}
+              />
+              <Route path="/chat" element={<ChatPage />} />
+            </Route>
           </Route>
 
-          {/* Fallback to Home */}
+          {/* Protected admin routes */}
+          <Route element={<ProtectedRoute />}>
+            <Route path="/admin" element={<AdminLayout />}>
+              <Route index element={<AdminOverviewPage />} />
+              <Route path="topics" element={<AdminTopicsPage />} />
+              <Route path="problems" element={<AdminProblemsPage />} />
+            </Route>
+          </Route>
+
+          {/* Fallback */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
