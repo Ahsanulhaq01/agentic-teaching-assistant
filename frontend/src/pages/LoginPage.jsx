@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { GoogleLogin } from '@react-oauth/google';
 import { useApp } from '../context/AppContext';
 import { Button } from '../components/common/Button';
 import { toast } from 'react-toastify';
+import { setAccessToken } from '../api/axiosInstances';
 import axiosInstance from '../api/axiosInstances';
 
 export const LoginPage = () => {
@@ -14,31 +16,56 @@ export const LoginPage = () => {
 
   const handleSubmit = async e => {
     e.preventDefault();
+
     if (!email || !password) {
       setError('Please enter both email and password.');
       return;
     }
-    // Update user state
-    setUser({
-      name: email
-        .split('@')[0]
-        .replace('.', ' ')
-        .replace(/\b\w/g, c => c.toUpperCase()),
-      email,
-      role: 'student',
-      joinedDate: 'October 2026',
-    });
-    navigate('/dashboard');
 
     try {
-      const response = await axiosInstance.post(`/auth/login`, {
+      const response = await axiosInstance.post('/auth/login', {
         email,
         password,
       });
 
+      // Extract data from backend response
+      const { accessToken, user } = response.data.data;
+
+      // Save access token in Axios
+      setAccessToken(accessToken);
+
+      // Update authenticated user
+      setUser(user);
+
       toast.success(response.data.message);
+
+      // Navigate only after successful login
+      navigate('/dashboard');
     } catch (error) {
-      toast.error(error?.message);
+      console.error('Login Error:', error);
+
+      toast.error(
+        error.response?.data?.message || 'Login failed. Please try again.'
+      );
+    }
+  };
+  const handleGoogleSuccess = async credentialResponse => {
+    try {
+      const response = await axiosInstance.post('/auth/google', {
+        credential: credentialResponse.credential,
+      });
+
+      const { user, accessToken } = response.data.data;
+
+      setAccessToken(accessToken);
+      setUser(user);
+
+      toast.success('Google login successful!');
+      navigate('/dashboard');
+    } catch (error) {
+      console.error('Google Login Error:', error);
+
+      toast.error(error.response?.data?.message || 'Google login failed.');
     }
   };
 
@@ -69,6 +96,15 @@ export const LoginPage = () => {
         )}
 
         <form onSubmit={handleSubmit}>
+          <GoogleLogin
+            onSuccess={handleGoogleSuccess}
+            onError={() => toast.error('Google login failed.')}
+            theme="outline"
+            size="large"
+            text="continue_with"
+            shape="rectangular"
+            width="100%"
+          />
           <div className="form-group">
             <label className="form-label" htmlFor="email">
               Email Address

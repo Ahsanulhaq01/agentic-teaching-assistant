@@ -4,6 +4,8 @@ import { toast } from 'react-toastify';
 import { useApp } from '../context/AppContext';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../components/common/Button';
+import { GoogleLogin } from '@react-oauth/google';
+import { setAccessToken } from '../api/axiosInstances';
 import axiosInstance from '../api/axiosInstances';
 
 export const RegisterPage = () => {
@@ -17,38 +19,82 @@ export const RegisterPage = () => {
 
   const handleSubmit = async e => {
     e.preventDefault();
+    setError('');
+
     if (!fullName || !email || !password || !confirmPassword) {
       setError('Please fill out all fields.');
       return;
     }
+
     if (password !== confirmPassword) {
       setError('Passwords do not match.');
       return;
     }
+
     if (password.length < 8) {
       setError('Password must be at least 8 characters.');
       return;
     }
 
-    setUser({
-      name: fullName,
-      email,
-      role: 'student',
-      joinedDate: 'October 2026',
-    });
-    navigate('/dashboard');
-
     try {
-      const response = await axiosInstance.post(`/auth/register`, {
+      const response = await axiosInstance.post('/auth/register', {
         name: fullName,
         email,
-        password: password,
+        password,
       });
 
-      toast.success(response?.data?.message);
+      // Extract user and access token from backend response
+      const { user, accessToken } = response.data.data;
+
+      // Store access token in Axios
+      setAccessToken(accessToken);
+
+      // Update authenticated user
+      setUser(user);
+
+      toast.success(response.data.message);
+
+      // Navigate after successful registration
+      navigate('/dashboard');
     } catch (error) {
-      toast.error(`Getting error while registering ${error}`);
-      console.log(error);
+      console.error('Registration Error:', error);
+
+      toast.error(
+        error.response?.data?.message ||
+          'Registration failed. Please try again.'
+      );
+    }
+  };
+
+  const handleGoogleSuccess = async credentialResponse => {
+    try {
+      if (!credentialResponse.credential) {
+        throw new Error('Google did not provide an ID token.');
+      }
+
+      const response = await axiosInstance.post('/auth/google', {
+        credential: credentialResponse.credential,
+      });
+
+      const { user, accessToken } = response.data.data;
+
+      // Save access token for protected API requests
+      setAccessToken(accessToken);
+
+      // Update application user
+      setUser(user);
+
+      toast.success(response.data.message);
+
+      navigate('/dashboard');
+    } catch (error) {
+      console.error('Google Authentication Error:', error);
+
+      toast.error(
+        error.response?.data?.message ||
+          error.message ||
+          'Google authentication failed.'
+      );
     }
   };
 
@@ -77,6 +123,32 @@ export const RegisterPage = () => {
         )}
 
         <form onSubmit={handleSubmit}>
+          <div style={{ marginBottom: '20px' }}>
+            <GoogleLogin
+              onSuccess={handleGoogleSuccess}
+              onError={() => {
+                toast.error('Google Sign-In failed. Please try again.');
+              }}
+              theme="outline"
+              size="large"
+              text="continue_with"
+              shape="rectangular"
+              width="100%"
+            />
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '12px',
+              marginBottom: '20px',
+            }}
+          >
+            <div style={{ flex: 1, height: '1px', background: '#ddd' }} />
+            <span style={{ color: '#777', fontSize: '13px' }}>OR</span>
+            <div style={{ flex: 1, height: '1px', background: '#ddd' }} />
+          </div>
           <div className="form-group">
             <label className="form-label" htmlFor="fullName">
               Full Name

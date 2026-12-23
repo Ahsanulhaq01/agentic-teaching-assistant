@@ -1,14 +1,13 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import axiosInstance from './../api/axiosInstances';
-import { INITIAL_CHAT_MESSAGES, INITIAL_USER } from '../data/initialData';
+import axiosInstance, { setAccessToken } from './../api/axiosInstances';
+import { INITIAL_CHAT_MESSAGES } from '../data/initialData';
 
 const AppContext = createContext();
 
 export const AppProvider = ({ children }) => {
-  const [user, setUser] = useState(() => {
-    const saved = localStorage.getItem('agentic_user');
-    return saved ? JSON.parse(saved) : INITIAL_USER;
-  });
+  const [user, setUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const userId = user?._id || user?.id;
 
   // Backend data states
   const [topics, setTopics] = useState([]);
@@ -28,15 +27,10 @@ export const AppProvider = ({ children }) => {
     return saved ? JSON.parse(saved) : [];
   });
 
-  const [chatMessages, setChatMessages] = useState(() => {
-    const saved = localStorage.getItem('agentic_chat_messages');
-    return saved ? JSON.parse(saved) : INITIAL_CHAT_MESSAGES;
-  });
+  const [chatMessages, setChatMessages] = useState(INITIAL_CHAT_MESSAGES);
 
-  // Persist state updates
-  useEffect(() => {
-    localStorage.setItem('agentic_user', JSON.stringify(user));
-  }, [user]);
+  // Track whose chat history is currently loaded.
+  const [loadedChatUserId, setLoadedChatUserId] = useState(null);
 
   useEffect(() => {
     localStorage.setItem(
@@ -53,8 +47,67 @@ export const AppProvider = ({ children }) => {
   }, [solvedProblemIds]);
 
   useEffect(() => {
-    localStorage.setItem('agentic_chat_messages', JSON.stringify(chatMessages));
-  }, [chatMessages]);
+    if (!userId || loadedChatUserId !== userId) return;
+
+    const storageKey = `agentic_chat_messages_${userId}`;
+
+    localStorage.setItem(storageKey, JSON.stringify(chatMessages));
+  }, [chatMessages, userId, loadedChatUserId]);
+
+  // Restore the user's session when the application starts.
+
+  useEffect(() => {
+    const restoreSession = async () => {
+      try {
+        // Step 1: Get a new access token using the refresh cookie.
+        const refreshResponse = await axiosInstance.post('/auth/refresh');
+
+        const { accessToken } = refreshResponse.data.data;
+
+        // Step 2: Store the new access token in memory.
+        setAccessToken(accessToken);
+
+        // Step 3: Fetch the authenticated user.
+        const userResponse = await axiosInstance.get('/auth/me');
+
+        // Step 4: Update global user state.
+        setUser(userResponse.data.data);
+      } catch (error) {
+        setAccessToken(null);
+        setUser(null);
+
+        console.log(
+          'Session restoration failed:',
+          error.response?.data?.message || error.message
+        );
+      } finally {
+        setAuthLoading(false);
+      }
+    };
+
+    restoreSession();
+  }, []);
+
+  useEffect(() => {
+    if (!userId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setChatMessages(INITIAL_CHAT_MESSAGES);
+      setLoadedChatUserId(null);
+      return;
+    }
+
+    const storageKey = `agentic_chat_messages_${userId}`;
+
+    const savedMessages = localStorage.getItem(storageKey);
+
+    if (savedMessages) {
+      setChatMessages(JSON.parse(savedMessages));
+    } else {
+      setChatMessages(INITIAL_CHAT_MESSAGES);
+    }
+
+    setLoadedChatUserId(userId);
+  }, [userId]);
 
   // Fetch topics, lessons and problems from backend
   useEffect(() => {
@@ -62,21 +115,38 @@ export const AppProvider = ({ children }) => {
       try {
         setLoading(true);
 
-        const [topicsResponse, lessonsResponse, problemsResponse] =
-          await Promise.all([
-            axiosInstance.get('/topics'),
-            axiosInstance.get('/lessons'),
-            axiosInstance.get('/problems'),
-          ]);
+        const requests = [
+          { name: 'Topics', url: '/topics' },
+          { name: 'Lessons', url: '/lessons' },
+          { name: 'Problems', url: '/problems' },
+        ];
 
-        setTopics(topicsResponse.data.data);
-        setLessons(lessonsResponse.data.data);
-        setProblems(problemsResponse.data.data);
-      } catch (error) {
-        console.error(
-          'Fetch Application Data Error:',
-          error.response?.data || error.message
+        const results = await Promise.all(
+          requests.map(async request => {
+            try {
+              const response = await axiosInstance.get(request.url);
+
+              console.log(`${request.name} API: Success`);
+
+              return response;
+            } catch (error) {
+              console.error(`${request.name} API: Failed`, {
+                message: error.message,
+                code: error.code,
+                status: error.response?.status,
+                response: error.response?.data,
+              });
+
+              throw error;
+            }
+          })
         );
+
+        setTopics(results[0].data.data);
+        setLessons(results[1].data.data);
+        setProblems(results[2].data.data);
+      } catch (error) {
+        console.error('Fetch Application Data Error:', error);
       } finally {
         setLoading(false);
       }
@@ -242,8 +312,21 @@ export const AppProvider = ({ children }) => {
   const toggleRole = () => {
     setUser(prev => ({
       ...prev,
-      role: prev.role === 'student' ? 'admin' : 'student',
+      role: prev?.role === 'student' ? 'admin' : 'student',
     }));
+  };
+
+  const logout = async () => {
+    try {
+      await axiosInstance.post('/auth/logout');
+      return true;
+    } catch (error) {
+      console.error('Logout Error:', error);
+      return false;
+    } finally {
+      setAccessToken(null);
+      setUser(null);
+    }
   };
 
   return (
@@ -251,6 +334,8 @@ export const AppProvider = ({ children }) => {
       value={{
         user,
         setUser,
+        authLoading,
+        logout,
         topics,
         problems,
         lessons,

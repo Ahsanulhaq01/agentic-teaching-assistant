@@ -23,7 +23,6 @@ export const DashboardPage = () => {
   const overallProgress = calculatePercentage(completedItems, totalItems);
 
   // Next lesson to continue
-  console.log(topics);
   const nextItem = getNextRecommendedLesson(topics, completedLessonIds) || {
     topic: topics[0],
     lessonTitle: topics[0]?.lessons[0]?.title,
@@ -34,7 +33,7 @@ export const DashboardPage = () => {
     <div className="content-wrapper">
       {/* Welcome Header */}
       <div className="page-header">
-        <h1 className="page-title">Welcome back, {user.name}</h1>
+        <h1 className="page-title">Welcome back, {user?.name}</h1>
         <p className="page-subtitle">
           Track your algorithmic problem solving, continue your lessons, and ask
           the AI Teaching Assistant for assistance.
@@ -131,17 +130,17 @@ export const DashboardPage = () => {
             </p>
             <ProgressBar
               value={calculatePercentage(
-                nextItem.topic.lessons.filter(l =>
+                nextItem?.topic?.lessons?.filter(l =>
                   completedLessonIds.includes(l.id)
                 ).length,
-                nextItem.topic.lessons.length
+                nextItem?.topic?.lessons?.length
               )}
               height={6}
             />
           </div>
           <div>
             <Link
-              to={`/topics/${nextItem.topic.id}/lessons/${nextItem.lessonId}`}
+              to={`/topics/${nextItem?.topic?._id}/lessons/${nextItem?.lessonId}`}
             >
               <Button variant="primary">Resume Lesson →</Button>
             </Link>
