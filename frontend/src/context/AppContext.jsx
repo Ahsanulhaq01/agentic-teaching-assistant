@@ -7,6 +7,7 @@ const AppContext = createContext();
 export const AppProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const userId = user?._id || user?.id;
 
   // Backend data states
   const [topics, setTopics] = useState([]);
@@ -26,15 +27,10 @@ export const AppProvider = ({ children }) => {
     return saved ? JSON.parse(saved) : [];
   });
 
-  const [chatMessages, setChatMessages] = useState(() => {
-    const saved = localStorage.getItem('agentic_chat_messages');
-    return saved ? JSON.parse(saved) : INITIAL_CHAT_MESSAGES;
-  });
+  const [chatMessages, setChatMessages] = useState(INITIAL_CHAT_MESSAGES);
 
-  // Persist state updates
-  useEffect(() => {
-    localStorage.setItem('agentic_user', JSON.stringify(user));
-  }, [user]);
+  // Track whose chat history is currently loaded.
+  const [loadedChatUserId, setLoadedChatUserId] = useState(null);
 
   useEffect(() => {
     localStorage.setItem(
@@ -51,25 +47,37 @@ export const AppProvider = ({ children }) => {
   }, [solvedProblemIds]);
 
   useEffect(() => {
-    localStorage.setItem('agentic_chat_messages', JSON.stringify(chatMessages));
-  }, [chatMessages]);
+    if (!userId || loadedChatUserId !== userId) return;
+
+    const storageKey = `agentic_chat_messages_${userId}`;
+
+    localStorage.setItem(storageKey, JSON.stringify(chatMessages));
+  }, [chatMessages, userId, loadedChatUserId]);
 
   // Restore the user's session when the application starts.
+
   useEffect(() => {
     const restoreSession = async () => {
       try {
-        const response = await axiosInstance.post('/auth/refresh');
+        // Step 1: Get a new access token using the refresh cookie.
+        const refreshResponse = await axiosInstance.post('/auth/refresh');
 
-        const { user, accessToken } = response.data.data;
+        const { accessToken } = refreshResponse.data.data;
 
+        // Step 2: Store the new access token in memory.
         setAccessToken(accessToken);
-        setUser(user);
+
+        // Step 3: Fetch the authenticated user.
+        const userResponse = await axiosInstance.get('/auth/me');
+
+        // Step 4: Update global user state.
+        setUser(userResponse.data.data);
       } catch (error) {
         setAccessToken(null);
         setUser(null);
 
         console.log(
-          'No active session:',
+          'Session restoration failed:',
           error.response?.data?.message || error.message
         );
       } finally {
@@ -79,6 +87,27 @@ export const AppProvider = ({ children }) => {
 
     restoreSession();
   }, []);
+
+  useEffect(() => {
+    if (!userId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setChatMessages(INITIAL_CHAT_MESSAGES);
+      setLoadedChatUserId(null);
+      return;
+    }
+
+    const storageKey = `agentic_chat_messages_${userId}`;
+
+    const savedMessages = localStorage.getItem(storageKey);
+
+    if (savedMessages) {
+      setChatMessages(JSON.parse(savedMessages));
+    } else {
+      setChatMessages(INITIAL_CHAT_MESSAGES);
+    }
+
+    setLoadedChatUserId(userId);
+  }, [userId]);
 
   // Fetch topics, lessons and problems from backend
   useEffect(() => {
@@ -290,8 +319,10 @@ export const AppProvider = ({ children }) => {
   const logout = async () => {
     try {
       await axiosInstance.post('/auth/logout');
+      return true;
     } catch (error) {
       console.error('Logout Error:', error);
+      return false;
     } finally {
       setAccessToken(null);
       setUser(null);

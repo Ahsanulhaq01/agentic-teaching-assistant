@@ -1,21 +1,39 @@
 import React from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { toast } from 'react-toastify';
 import { useApp } from '../../context/AppContext';
 import { Button } from '../common/Button';
 
 export const Navbar = () => {
   const location = useLocation();
-  const { user, toggleRole } = useApp();
+  const navigate = useNavigate();
+
+  const { user, toggleRole, logout } = useApp();
 
   const isActive = path => {
     if (path === '/') return location.pathname === '/';
     return location.pathname.startsWith(path);
   };
 
+  const handleLogout = async () => {
+    const confirmLogout = window.confirm('Are you sure you want to logout?');
+
+    if (!confirmLogout) return;
+
+    const success = await logout();
+
+    navigate('/login');
+
+    if (success) {
+      toast.success('Logged out successfully!');
+    } else {
+      toast.error('Server logout failed. You have been signed out locally.');
+    }
+  };
+
   return (
     <header className="navbar">
       <div className="navbar-inner">
-        {/* Zone 1: Brand Wordmark */}
         <Link to="/" className="brand-logo" aria-label="Agentic TA Home">
           <span className="brand-icon" aria-hidden="true">
             TA
@@ -23,7 +41,6 @@ export const Navbar = () => {
           <span>Agentic TA</span>
         </Link>
 
-        {/* Zone 2: Navigation Links */}
         <nav className="nav-links" aria-label="Main Navigation">
           <Link
             to="/dashboard"
@@ -57,22 +74,29 @@ export const Navbar = () => {
           </Link>
         </nav>
 
-        {/* Zone 3: Actions & User Info */}
         <div className="nav-actions">
-          <button
-            onClick={toggleRole}
-            className="user-badge"
-            title="Click to toggle between Student and Admin perspective"
-            style={{ cursor: 'pointer' }}
-          >
-            <span className="user-avatar">{user?.name?.charAt(0)}</span>
-            <span>{user?.name}</span>
-            <span style={{ fontSize: '0.75rem', opacity: 0.7 }}>
-              ({user?.role === 'admin' ? 'Admin' : 'Student'})
-            </span>
-          </button>
+          {user && (
+            <>
+              <button
+                onClick={toggleRole}
+                className="user-badge"
+                title="Click to toggle between Student and Admin perspective"
+                style={{ cursor: 'pointer' }}
+              >
+                <span className="user-avatar">{user?.name?.charAt(0)}</span>
+                <span>{user?.name}</span>
+                <span style={{ fontSize: '0.75rem', opacity: 0.7 }}>
+                  ({user?.role === 'admin' ? 'Admin' : 'Student'})
+                </span>
+              </button>
 
-          {location.pathname === '/' ? (
+              <Button variant="outline" size="sm" onClick={handleLogout}>
+                Logout
+              </Button>
+            </>
+          )}
+
+          {location.pathname === '/' && !user ? (
             <Link to="/login">
               <Button variant="outline" size="sm">
                 Sign In
